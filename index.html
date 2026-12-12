@@ -328,7 +328,7 @@ const byId=id=>PROGRAMS.find(p=>p.id===id);
 
 const PATTERNS=[['3:3','Lätt'],['3:2','Lugnt'],['2:2','Medel'],['2:1','Hårt']];
 
-let S=Object.assign({sound:true,voice:'start',vib:true,vol:0.7,cadence:170,pattern:'3:2',custom:{in:4,hin:0,ut:6,hut:0},mins:{},imtLevel:3,ambient:'av',ambVol:.5,voicePack:'system',holdRounds:8,holdRest:60,powRounds:3,powBreaths:30,reso:0},store.get('andas.settings',{}));
+let S=Object.assign({sound:true,voice:'start',vib:true,vol:0.7,cadence:170,pattern:'3:2',custom:{in:4,hin:0,ut:6,hut:0},mins:{},imtLevel:3,ambient:'av',ambVol:.5,voicePack:'system',holdRounds:8,holdRest:60,powRounds:3,powBreaths:30,reso:0,toneStyle:'pad'},store.get('andas.settings',{}));
 const saveS=()=>store.set('andas.settings',S);
 let LOG=store.get('andas.log',[]);
 const saveLog=()=>store.set('andas.log',LOG);
@@ -387,7 +387,7 @@ const RPE={latt:'Lätt',lagom:'Lagom',tungt:'Tungt'};
 function sw(on){return `<span class="sw ${on?'on':''}"></span>`}
 function togglesHTML(){
   return `<div class="tog"><label>Bakgrundsljud</label><select data-t="amb">${AMB.map(([v,t])=>`<option value="${v}">${t}</option>`).join('')}</select></div>
-  <button class="tog" data-t="sound">Toner ${sw(S.sound)}</button>
+  <div class="tog"><label>Andningsljud</label><select data-t="tone"><option value="av">Av</option>${TONES.map(([v,t])=>`<option value="${v}">${t}</option>`).join('')}</select></div>
   <div class="tog"><label>Röst</label><select data-t="pack"><option value="system">Telefonens röst</option>${PACKS.map(v=>`<option value="${esc(v.id)}">${esc(v.name)}${v.lang==='en'?' (engelska)':''}</option>`).join('')}</select></div>
   <div class="tog"><label>Röstguidning</label><select data-t="voice"><option value="off">Av</option><option value="start">Första minuten</option><option value="full">Hela passet</option></select></div>
   <button class="tog" data-t="vib">Vibration ${sw(S.vib)}</button>`;
@@ -396,6 +396,7 @@ function bindToggles(root){
   root.querySelectorAll('button.tog').forEach(b=>b.onclick=()=>{const k=b.dataset.t;S[k]=!S[k];saveS();b.querySelector('.sw').classList.toggle('on',S[k])});
   const sel=root.querySelector('select[data-t=voice]');sel.value=S.voice;sel.onchange=()=>{S.voice=sel.value;saveS()};
   const pk=root.querySelector('select[data-t=pack]');pk.value=PACKS.some(x=>x.id===S.voicePack)?S.voicePack:'system';pk.onchange=()=>{S.voicePack=pk.value;saveS()};
+  const tn=root.querySelector('select[data-t=tone]');tn.value=S.sound?S.toneStyle:'av';tn.onchange=()=>{if(tn.value==='av')S.sound=false;else{S.sound=true;S.toneStyle=tn.value}saveS();previewTone(tn.value)};
   const am=root.querySelector('select[data-t=amb]');am.value=S.ambient;am.onchange=()=>{S.ambient=am.value;saveS();previewAmb(am.value)};
 }
 function openSetup(id,fm){
@@ -475,14 +476,56 @@ function build(p,mins){
 
 /* ---------- audio ---------- */
 let ctx=null,master=null;
-function tone(at,dur,type,scale){
+/*TONES*/
+const TONES=[['pad','Varm klang'],['andetag','Andetag (luft)'],['skal','Klangskål'],['klocka','Klocka'],['glid','Glidande ton']];
+const TV={pad:1,andetag:1.3,skal:1,klocka:2.2};
+let NB=null;
+function nbuf(){if(!NB||NB._c!==ctx){NB=noise(ctx,'pink');NB._c=ctx}return NB}
+function tone(at,dur,type,scale,style){
+  style=style||S.toneStyle||'pad';
+  if(style==='glid')return toneGlide(at,dur,type,scale);
+  const c=ctx,up=type!=='ut',k=TV[style]||1;
+  if(style==='andetag'){
+    const sr=c.createBufferSource();sr.buffer=nbuf();sr.loop=true;
+    const f=c.createBiquadFilter();f.type='bandpass';f.Q.value=.7;
+    const g=c.createGain(),v=.9*scale*k;
+    f.frequency.setValueAtTime(up?450:1300,at);f.frequency.exponentialRampToValueAtTime(up?1500:380,at+dur);
+    g.gain.setValueAtTime(0,at);
+    if(up){g.gain.linearRampToValueAtTime(v,at+dur*.75);g.gain.linearRampToValueAtTime(0,at+dur)}
+    else{g.gain.linearRampToValueAtTime(v,at+Math.min(.25,dur*.15));g.gain.linearRampToValueAtTime(0,at+dur)}
+    sr.connect(f).connect(g).connect(master);sr.start(at,Math.random()*4);sr.stop(at+dur+.05);return;
+  }
+  if(style==='skal'||style==='klocka'){
+    const bowl=style==='skal';
+    const base=bowl?(type==='in2'?330:up?293.66:220):(type==='in2'?988:up?880:659.25);
+    const parts=bowl?[[1,1],[1.004,.6],[2.71,.35],[5.12,.15]]:[[1,1],[2,.3],[3.01,.12]];
+    const decay=bowl?Math.min(7,Math.max(2.5,dur*1.3)):1.4,v=(bowl?.16:.11)*scale*k;
+    parts.forEach(([r,a],i)=>{const o=c.createOscillator(),g=c.createGain();o.type='sine';o.frequency.value=base*r;
+      g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(v*a,at+(bowl?.02:.005));g.gain.exponentialRampToValueAtTime(.0001,at+decay/(1+i*.6));
+      o.connect(g).connect(master);o.start(at);o.stop(at+decay+.1)});
+    return;
+  }
+  const ch=type==='in2'?[261.63,329.63,392]:up?[220,277.18,329.63]:[196,246.94,293.66];
+  const f=c.createBiquadFilter();f.type='lowpass';f.frequency.setValueAtTime(up?700:1400,at);f.frequency.linearRampToValueAtTime(up?1600:600,at+dur);
+  const g=c.createGain(),v=.06*scale*k,a=Math.min(1.2,dur*.4),r=Math.min(1.2,dur*.4);
+  g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(v,at+a);g.gain.setValueAtTime(v,at+dur-r);g.gain.linearRampToValueAtTime(0,at+dur);
+  f.connect(g).connect(master);
+  ch.forEach(fr=>[-5,5].forEach(d=>{const o=c.createOscillator();o.type='triangle';o.frequency.value=fr;o.detune.value=d;o.connect(f);o.start(at);o.stop(at+dur+.05)}));
+}
+function previewTone(st){
+  if(st==='av')return;
+  try{const c=new (window.AudioContext||window.webkitAudioContext)(),g=c.createGain();g.gain.value=S.vol;g.connect(c.destination);
+    const prev=[ctx,master];ctx=c;master=g;const t=c.currentTime+.05;tone(t,3,'in',1,st);tone(t+3,4,'ut',1,st);ctx=prev[0];master=prev[1];setTimeout(()=>c.close(),8000)}catch(e){}
+}
+/*TONES*/
+function toneGlide(at,dur,type,scale){
   const o=ctx.createOscillator(),o2=ctx.createOscillator(),g=ctx.createGain();
   const up=type!=='ut',f0=type==='in2'?262:up?196:294,f1=type==='in2'?294:up?262:196;
   o.type='sine';o2.type='sine';
   o.frequency.setValueAtTime(f0,at);o.frequency.linearRampToValueAtTime(f1,at+dur);
   o2.frequency.setValueAtTime(f0*1.5,at);o2.frequency.linearRampToValueAtTime(f1*1.5,at+dur);
   const g2=ctx.createGain();g2.gain.value=.25;
-  const v=.22*scale,a=Math.min(.6,dur*.3),r=Math.min(.8,dur*.35);
+  const v=.14*scale,a=Math.min(.6,dur*.3),r=Math.min(.8,dur*.35);
   g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(v,at+a);g.gain.linearRampToValueAtTime(v*.75,at+dur-r);g.gain.linearRampToValueAtTime(0,at+dur);
   o.connect(g);o2.connect(g2).connect(g);g.connect(master);
   o.start(at);o2.start(at);o.stop(at+dur+.05);o2.stop(at+dur+.05);
