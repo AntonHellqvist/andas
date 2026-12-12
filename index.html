@@ -156,6 +156,8 @@ h3.sec{font-size:20px;margin-top:8px}
 .weeks{display:grid;gap:8px;margin:16px 0}
 .wk{padding:12px 14px;border-radius:14px;background:var(--card);border:1px solid var(--line);font-size:15px}
 .card .row h3{margin:0}
+[hidden]{display:none!important}
+#sRelease{background:var(--c);color:#0b151c;font-weight:700;min-width:140px}
 @media (prefers-reduced-motion:reduce){.hero .orb,.hero .orb2{animation:none}}
 </style>
 </head>
@@ -223,7 +225,7 @@ h3.sec{font-size:20px;margin-top:8px}
   <div class="sfoot">
     <div class="bar"><i id="sBar"></i></div>
     <div class="row"><span id="sEl">0:00</span><span id="sLeft"></span></div>
-    <div class="ctrl"><button id="sPause">Paus</button><button id="sSound">Toner på</button></div>
+    <div class="ctrl"><button id="sRelease" hidden>Andas</button><button id="sPause">Paus</button><button id="sSound">Toner på</button></div>
   </div>
 </div>
 
@@ -258,6 +260,9 @@ const PROGRAMS=[
  {id:'imt',cat:'lop',name:'Andningsmuskelträning',short:'30 andetag mot motstånd',kind:'imt',cycles:30,mins:[],def:3,phases:[['in',1.5],['ut',3.5]],
   desc:'Använd din andningstränare (t.ex. POWERbreathe). Dra in luften snabbt och kraftfullt på hög ton, andas ut lugnt och passivt på låg ton. 30 andetag, morgon och kväll.',
   why:'Inandningsmuskelträning i 6 veckor eller mer gav bättre tidslopp, bättre uthållighet och mindre andfåddhet i flera metaanalyser. Motståndet ska kännas tungt de sista 5–10 andetagen, ungefär 50 % av din maxkraft.'},
+ {id:'gahall',cat:'lop',name:'Gå och håll andan',short:'Andas ut, håll andan och fortsätt gå',kind:'hold',mins:[],def:10,
+  desc:'Gå i lugn takt och andas lugnt genom näsan. När appen säger till andas du ut lugnt, håller för näsan och fortsätter gå. Tryck på cirkeln när luftbristen blir tydlig och andas lugnt genom näsan igen. Andningen ska lugna sig inom några andetag – annars höll du för länge.',
+  why:'Att hålla andan efter en utandning ger låg syrehalt och mycket koldioxid. Det tränar förmågan att tåla luftbrist, och träning med andningsuppehåll har i flera studier gett bättre förmåga att upprepa spurter. Mjälten släpper också ut fler röda blodkroppar, men bara under en kort stund. Någon förbättring av uthålligheten eller VO2max har inte visats.'},
  {id:'fore',cat:'lop',name:'Före löpning',short:'3 s in · 2 s ut',mins:[2,3,5],def:3,phases:[['in',3],['ut',2]],
   desc:'Kort uppvärmning för andningen innan du springer. Fyll lungorna helt genom näsan, släpp ut kort och avslappnat.',
   why:'Att väcka andningsmusklerna före start har stöd i studier på uppvärmning av andningsmusklerna, som gav bättre 3200‑meterstider hos löpare.'},
@@ -296,7 +301,7 @@ const byId=id=>PROGRAMS.find(p=>p.id===id);
 
 const PATTERNS=[['3:3','Lätt'],['3:2','Lugnt'],['2:2','Medel'],['2:1','Hårt']];
 
-let S=Object.assign({sound:true,voice:'start',vib:true,vol:0.7,cadence:170,pattern:'3:2',custom:{in:4,hin:0,ut:6,hut:0},mins:{},imtLevel:3,ambient:'av',ambVol:.5},store.get('andas.settings',{}));
+let S=Object.assign({sound:true,voice:'start',vib:true,vol:0.7,cadence:170,pattern:'3:2',custom:{in:4,hin:0,ut:6,hut:0},mins:{},imtLevel:3,ambient:'av',ambVol:.5,holdRounds:8,holdRest:60},store.get('andas.settings',{}));
 const saveS=()=>store.set('andas.settings',S);
 let LOG=store.get('andas.log',[]);
 const saveLog=()=>store.set('andas.log',LOG);
@@ -344,7 +349,7 @@ function renderHome(){
   renderHomeExtra();
   const n=streak();$('#streakChip').textContent=n+(n===1?' dag':' dagar')+' i rad';
   $('#cats').innerHTML=Object.entries(CATS).map(([k,c])=>`<section class="cat" style="--c:${c.c}"><h3><i></i>${c.name}</h3><div class="list">`+
-    PROGRAMS.filter(p=>p.cat===k).map(p=>`<button class="prog" data-id="${p.id}"><div class="dot">${p.kind==='run'?'♪':(S.mins[p.id]||p.def)+'′'}</div><div><b>${p.name}</b><span>${p.short}</span></div><em>›</em></button>`).join('')+
+    PROGRAMS.filter(p=>p.cat===k).map(p=>`<button class="prog" data-id="${p.id}"><div class="dot">${p.kind==='run'?'♪':p.kind==='imt'?'30×':p.kind==='hold'?S.holdRounds+'×':(S.mins[p.id]||p.def)+'′'}</div><div><b>${p.name}</b><span>${p.short}</span></div><em>›</em></button>`).join('')+
     `</div></section>`).join('');
 }
 $('#cats').addEventListener('click',e=>{const b=e.target.closest('.prog');if(b)openSetup(b.dataset.id)});
@@ -381,11 +386,16 @@ function openSetup(id,fm){
     const last=[...LOG].reverse().find(l=>l.id==='imt'&&l.lvl!=null);
     extra=`<div class="field"><div class="row"><label for="lvl">Motståndsnivå</label><b id="lvlV">Nivå ${dec(S.imtLevel)}</b></div><input type="range" id="lvl" min="0" max="10" step="0.5" value="${S.imtLevel}"><p class="note">${last?`Förra passet: nivå ${dec(last.lvl)}${last.rpe?', kändes '+RPE[last.rpe].toLowerCase():''}.`:'Börja lågt. De sista 5–10 andetagen ska kännas tunga men gå att genomföra.'} ${imtWeek()} av 14 pass de senaste 7 dagarna.</p></div>`;
   }
+  if(p.kind==='hold'){
+    extra=`<div class="field"><span class="lbl">Antal rundor</span><div class="chips" id="hR">${[5,8,10].map(x=>`<button data-v="${x}" class="${x===S.holdRounds?'on':''}">${x}</button>`).join('')}</div></div>
+    <div class="field"><span class="lbl">Vila mellan rundorna</span><div class="chips" id="hP">${[45,60,90].map(x=>`<button data-v="${x}" class="${x===S.holdRest?'on':''}">${x} s</button>`).join('')}</div></div>
+    <div class="warn"><b>Säkerhet.</b> Aldrig i eller nära vatten och aldrig när du cyklar eller kör. Gå på säker mark. Släpp direkt om du blir yr eller ser flimmer. Har du hjärt- eller lungsjukdom eller högt blodtryck, eller är gravid, ska du prata med vården innan du gör övningen. Appen säger åt dig att andas efter ${HOLDCAP} sekunder.</div>`;
+  }
   $('#v-setup').style.setProperty('--c',c.c);
   $('#v-setup').innerHTML=`<button class="back" id="back">‹ Tillbaka</button>
    <span class="tag" style="--c:${c.c}">${c.name}</span><h2>${p.name}</h2><p>${p.desc}</p>
    <div class="why"><b>Varför</b>${p.why}</div>
-   ${p.kind==='imt'?'':`<div class="field"><span class="lbl">Längd</span><div class="chips" id="mins">${ml.map(x=>`<button data-v="${x}" class="${x===m?'on':''}">${x} min</button>`).join('')}</div></div>`}
+   ${p.kind==='imt'||p.kind==='hold'?'':`<div class="field"><span class="lbl">Längd</span><div class="chips" id="mins">${ml.map(x=>`<button data-v="${x}" class="${x===m?'on':''}">${x} min</button>`).join('')}</div></div>`}
    ${extra}
    <div class="field"><span class="lbl">Guidning</span><div class="toggles">${togglesHTML()}</div></div>
    <div class="startbar"><button class="btn" id="go">Starta passet</button></div>`;
@@ -402,6 +412,7 @@ function openSetup(id,fm){
     v.querySelectorAll('input[data-k]').forEach(i=>i.oninput=()=>{S.custom[i.dataset.k]=+i.value;$('#cv-'+i.dataset.k).textContent=i.value+' s';saveS();upd()});upd();
   }
   $('#go').onclick=()=>start(p);
+  if(p.kind==='hold')[['#hR','holdRounds'],['#hP','holdRest']].forEach(([id,k])=>$(id).onclick=e=>{const b=e.target.closest('button');if(!b)return;S[k]=+b.dataset.v;saveS();$(id).querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b))});
   if(p.kind==='imt')$('#lvl').oninput=e=>{S.imtLevel=+e.target.value;$('#lvlV').textContent='Nivå '+dec(S.imtLevel);saveS()};
   show('setup');
 }
@@ -513,6 +524,7 @@ const vib=p=>{if(S.vib&&navigator.vibrate)try{navigator.vibrate(p)}catch(e){}};
 let R=null,lock=null;
 const PREROLL=3;
 async function start(p){
+  if(p.kind==='hold')return startHold(p);
   const mins=curMins||S.mins[p.id]||p.def;
   const tl=build(p,mins);
   try{ctx=new (window.AudioContext||window.webkitAudioContext)();await ctx.resume()}catch(e){ctx=null}
@@ -588,7 +600,7 @@ function teardown(){
   if(lock){lock.release().catch(()=>{});lock=null}
   const c=ctx;ctx=null;if(c&&R.amb)try{R.amb.g.gain.cancelScheduledValues(c.currentTime);R.amb.g.gain.setTargetAtTime(0,c.currentTime,.5)}catch(e){}
   if(c)setTimeout(()=>c.close().catch(()=>{}),2600);
-  $('#session').className='';document.body.classList.remove('insession');
+  $('#session').className='';$('#sRelease').hidden=true;document.body.classList.remove('insession');
 }
 function finish(full){
   const el=Math.min(R.total,Math.max(0,clock()-R.start));
@@ -612,7 +624,7 @@ function finish(full){
     $('#rpeMsg').textContent=k==='latt'?`Nästa pass höjs till nivå ${dec(S.imtLevel)}.`:k==='lagom'?'Bra nivå – ligg kvar.':'Ligg kvar på samma nivå tills det känns lagom.'};
   show('done');
 }
-$('#sClose').onclick=()=>{if(R&&!R.done)finish(false)};
+$('#sClose').onclick=()=>{if(R&&!R.done)(R.hold?holdFinish:finish)(false)};
 $('#sPause').onclick=async()=>{
   if(!R||R.done)return;
   if(!R.paused){R.paused=true;R.pauseAt=clock();if(ctx)await ctx.suspend();try{speechSynthesis.cancel()}catch(e){}$('#sPause').textContent='Fortsätt';$('#sPhase').textContent='Paus'}
@@ -773,6 +785,84 @@ function imtStats(){
     <p class="note">${w} av 14 pass de senaste 7 dagarna · nivå ${dec(S.imtLevel)} · vecka ${weeks} · ${all.length} pass totalt. Effekten brukar synas efter cirka 6 veckor.</p></div>`;
 }
 
+/* ---------- gå och håll andan ---------- */
+const HOLDCAP=90;
+async function startHold(p){
+  try{ctx=new (window.AudioContext||window.webkitAudioContext)();await ctx.resume()}catch(e){ctx=null}
+  if(ctx){master=ctx.createGain();master.gain.value=S.vol;master.connect(ctx.destination)}
+  R={p,hold:true,rounds:S.holdRounds,rest:S.holdRest,round:0,state:'prep',t0:clock(),start:clock(),holds:[],paused:false,done:false};
+  if(ctx&&S.ambient!=='av')try{R.amb=startAmb(ctx,S.ambient)}catch(e){}
+  const s=$('#session');s.style.setProperty('--c',CATS[p.cat].c);s.className='on';
+  $('#sName').textContent=p.name;$('#sPause').textContent='Paus';$('#sSound').textContent=S.sound?'Toner på':'Toner av';
+  document.body.classList.add('insession');
+  try{lock=await navigator.wakeLock.request('screen')}catch(e){lock=null}
+  if(S.voice!=='off')say('Börja gå i lugn takt och andas lugnt genom näsan.');
+  R.timer=setInterval(holdTick,100);requestAnimationFrame(holdFrame);
+}
+function holdState(s){
+  R.state=s;R.t0=clock();
+  const v=S.voice!=='off',snd=ctx&&S.sound;
+  $('#sRelease').hidden=s!=='hold';
+  if(s==='rest'&&R.round>0){if(v)say('Andas lugnt genom näsan');vib([30,60,30])}
+  if(s==='ut'){if(snd)tone(ctx.currentTime+.02,3,'ut',1);if(v)say('Andas ut lugnt');vib(40)}
+  if(s==='hold'){if(snd)click(ctx.currentTime+.02,'in',true);if(v)say('Håll för näsan och gå');vib([80])}
+}
+function holdTick(){
+  if(!R||!R.hold||R.done||R.paused)return;
+  const e=clock()-R.t0;
+  if(R.state==='prep'&&e>=3)holdState('rest');
+  else if(R.state==='rest'&&e>=(R.round===0?20:R.rest))holdState('ut');
+  else if(R.state==='ut'&&e>=3)holdState('hold');
+  else if(R.state==='hold'&&e>=HOLDCAP){if(S.voice!=='off')say('Andas');release()}
+}
+function release(){
+  if(!R||!R.hold||R.done||R.state!=='hold'||R.paused)return;
+  R.holds.push(Math.round(clock()-R.t0));R.round++;
+  if(R.round>=R.rounds){holdFinish(true);return}
+  holdState('rest');
+}
+function holdFrame(){
+  if(!R||!R.hold||R.done)return;
+  if(R.paused){requestAnimationFrame(holdFrame);return}
+  const e=clock()-R.t0;let lvl=0,ph,sub='';
+  if(R.state==='prep'){ph='Gör dig redo';sub=Math.ceil(3-e)}
+  else if(R.state==='rest'){const x=e%10;lvl=x<4?ease(x/4):1-ease((x-4)/6);ph='Gå lugnt';sub='Håll om '+Math.ceil((R.round===0?20:R.rest)-e)+' s'}
+  else if(R.state==='ut'){lvl=1-ease(Math.min(1,e/3));ph='Andas ut'}
+  else{lvl=.25;ph=Math.floor(e)+' s';sub='Tryck = andas'}
+  $('#ball').style.transform=`scale(${.5+.4*lvl})`;
+  $('#sPhase').textContent=ph;$('#sSub').textContent=sub;
+  $('#sBar').style.width=(100*R.round/R.rounds)+'%';
+  $('#sEl').textContent=`Runda ${Math.min(R.round+1,R.rounds)} av ${R.rounds}`;
+  $('#sLeft').textContent=R.holds.length?'Bäst idag: '+Math.max(...R.holds)+' s':'';
+  if(R.amb)ambTick(R.amb,lvl,0,false);
+  requestAnimationFrame(holdFrame);
+}
+function holdFinish(full){
+  const p=R.p,holds=R.holds.slice(),el=clock()-R.start;
+  teardown();
+  const prev=LOG.filter(l=>l.id===p.id&&l.holds&&l.holds.length);
+  const prevBest=prev.length?Math.max(...prev.flatMap(l=>l.holds)):0;
+  if(holds.length){LOG.push({t:Date.now(),id:p.id,cat:p.cat,sec:Math.round(el),holds});saveLog()}
+  if(full&&S.voice!=='off')setTimeout(()=>say('Andas lugnt. Bra jobbat.'),300);
+  vib([80,80,80]);
+  const c=CATS[p.cat].c,best=holds.length?Math.max(...holds):0,avg=holds.length?Math.round(holds.reduce((a,b)=>a+b,0)/holds.length):0;
+  const rec=prevBest&&best>prevBest?' · nytt rekord!':prevBest?` · rekord ${prevBest} s`:'';
+  $('#v-done').innerHTML=`<div class="done"><div class="big" style="color:${c}">${holds.length?best+' s':'–'}</div>
+    <h2>${full?'Bra jobbat':'Passet avbröts'}</h2>
+    <p class="note">${holds.length?`Bästa håll · snitt ${avg} s · ${holds.length} ${holds.length===1?'runda':'rundor'}${rec}`:'Inga håll registrerade'}</p>
+    ${holds.length?`<div class="cats" style="text-align:left">${holds.map((h,i)=>`<div class="crow" style="--c:${c}"><span>Runda ${i+1}</span><div class="t"><i style="width:${100*h/Math.max(best,1)}%"></i></div><em>${h} s</em></div>`).join('')}</div>`:''}
+    <button class="btn" id="doneHome">Till passen</button></div>`;
+  $('#doneHome').onclick=()=>show('home');
+  show('done');
+}
+function holdStats(){
+  const l=LOG.filter(x=>x.holds&&x.holds.length);if(!l.length)return '';
+  const bests=l.slice(-6).map(x=>Math.max(...x.holds)),rec=Math.max(...l.flatMap(x=>x.holds));
+  return `<div class="card" style="--c:var(--lop)"><h3>Gå och håll andan</h3><p class="note">Rekord ${rec} s · bästa håll de senaste passen: ${bests.join(' → ')} s · ${l.length} pass totalt.</p></div>`;
+}
+$('#sRelease').onclick=e=>{e.stopPropagation();release()};
+document.querySelector('#session .stage').addEventListener('click',()=>release());
+
 /* ---------- stats ---------- */
 function renderStats(){
   const total=LOG.reduce((a,l)=>a+l.sec,0);
@@ -784,6 +874,7 @@ function renderStats(){
   const n=streak();
   $('#statsBody').innerHTML=`<div class="kpis"><div class="kpi hl"><b>${n}</b><span>dagar i rad</span></div><div class="kpi"><b>${LOG.length}</b><span>pass</span></div><div class="kpi"><b>${Math.round(total/60)}</b><span>minuter</span></div></div>
    ${imtStats()}
+   ${holdStats()}
    <h3 class="sec">Senaste 7 dagarna</h3>
    <div class="week">${days.map(d=>`<div><i class="${d.today?'today':''}" style="height:${Math.round(100*d.m/max)}%"></i><em>${d.m?Math.round(d.m):''}</em><small>${d.lab}</small></div>`).join('')}</div>
    <h3 class="sec">Minuter per mål</h3>
