@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Andas</title>
+<meta name="claude:search" content="Andas är en app för andningsövningar (breathwork) för löpare och idrottare. Man väljer ett pass för HRV, löpning, återhämtning eller sömn och följer en cirkel som växer och krymper, med ljud, svensk röst och vibration. Liknar appar för guidad andning och resonansandning, med statistik över pass och dagar i rad.">
+<meta name="theme-color" content="#0e1a22">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Andas">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#eef3f2,#0e1a22);--card:light-dark(#ffffff,#15252f);--ink:light-dark(#10202a,#e8f1f0);--mute:light-dark(#526670,#93a9ae);
+--line:light-dark(#d6e0df,#22363f);--sea:#2b8a9c;--coral:#ff6b4a;
+--hrv:#2fa3b5;--lop:#ff6b4a;--aterh:#4f8ff7;--somn:#8f7cf0}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,-apple-system,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2,h3{font-family:Outfit,system-ui,sans-serif;line-height:1.1;margin:0}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+.wrap{max-width:560px;margin:0 auto;padding:calc(16px + env(safe-area-inset-top)) 16px calc(96px + env(safe-area-inset-bottom))}
+.view{display:none}.view.on{display:block}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
+.top h1{font-size:34px}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:99px;background:var(--card);border:1px solid var(--line);font-size:14px;font-weight:600}
+/* hero */
+.hero{position:relative;border-radius:28px;padding:22px;min-height:230px;overflow:hidden;background:#0e1a22;color:#e8f1f0;display:grid;align-content:end;margin-bottom:26px}
+.hero .orb{position:absolute;right:-50px;top:-50px;width:260px;height:260px;border-radius:50%;background:radial-gradient(circle at 40% 40%,#ff8a6b,#ff6b4a 45%,#2b8a9c 100%);opacity:.9;animation:orb 11s ease-in-out infinite}
+.hero .orb2{position:absolute;right:-90px;top:-90px;width:340px;height:340px;border-radius:50%;border:1px solid #ffffff2a;animation:orb 11s ease-in-out infinite}
+@keyframes orb{0%,100%{transform:scale(.78)}50%{transform:scale(1)}}
+.hero small{position:relative;opacity:.75;font-size:14px}
+.hero h2{position:relative;font-size:30px;margin:4px 0 6px}
+.hero p{position:relative;margin:0 0 14px;opacity:.85;max-width:30ch}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 22px;border-radius:99px;background:var(--coral);color:#1a0d08;font-weight:700;font-size:17px}
+.btn.ghost{background:transparent;border:1.5px solid var(--line);color:var(--ink)}
+.hero .btn{position:relative;justify-self:start}
+section.cat{margin-bottom:26px}
+section.cat h3{font-size:22px;display:flex;align-items:center;gap:10px;margin-bottom:10px}
+section.cat h3 i{width:12px;height:12px;border-radius:50%;background:var(--c)}
+.list{display:grid;gap:10px}
+.prog{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:14px;align-items:center;text-align:left;width:100%;padding:12px 14px;border-radius:18px;background:var(--card);border:1px solid var(--line)}
+.prog .dot{width:52px;height:52px;border-radius:50%;background:radial-gradient(circle at 35% 35%,color-mix(in srgb,var(--c) 55%,white),var(--c));display:grid;place-items:center;color:#0e1a22;font-weight:700;font-size:13px;font-family:Outfit}
+.prog b{display:block;font-size:17px}
+.prog span{display:block;color:var(--mute);font-size:14px;line-height:1.35}
+.prog em{font-style:normal;color:var(--mute);font-size:14px;white-space:nowrap}
+/* nav */
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;gap:4px;padding:8px 8px calc(8px + env(safe-area-inset-bottom));background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line);z-index:5}
+nav button{flex:1;max-width:150px;min-height:48px;border-radius:14px;font-weight:600;color:var(--mute)}
+nav button.on{color:var(--ink);background:var(--card)}
+body.insession nav{display:none}
+/* setup */
+.back{min-height:44px;padding:0 6px;font-weight:600;color:var(--mute)}
+.setup h2{font-size:36px;margin:6px 0 8px}
+.tag{display:block;margin-top:6px;font-size:14px;font-weight:600;color:var(--c)}
+.why{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--c);border-radius:14px;padding:12px 14px;margin:16px 0;font-size:15px}
+.why b{display:block;margin-bottom:2px}
+.field{margin:18px 0}
+.field>label,.field>.lbl{display:block;font-weight:600;margin-bottom:8px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{min-height:44px;min-width:56px;padding:0 14px;border-radius:12px;background:var(--card);border:1.5px solid var(--line);font-weight:600}
+.chips button.on{border-color:var(--c,var(--coral));background:color-mix(in srgb,var(--c,var(--coral)) 18%,var(--card))}
+.chips button small{display:block;font-weight:400;font-size:12px;color:var(--mute);line-height:1.1}
+input[type=range]{width:100%;height:44px;accent-color:var(--coral)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.toggles{display:grid;gap:8px}
+.tog{display:flex;justify-content:space-between;align-items:center;min-height:52px;padding:0 14px;border-radius:14px;background:var(--card);border:1px solid var(--line);font-weight:600}
+.tog select{font:inherit;font-size:16px;padding:6px 8px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.sw{position:relative;width:52px;height:30px;border-radius:99px;background:var(--line);transition:background .2s}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .2s}
+.sw.on{background:var(--sea)}.sw.on::after{transform:translateX(22px)}
+.startbar{position:sticky;bottom:calc(12px + env(safe-area-inset-bottom));margin-top:22px}
+.startbar .btn{width:100%;min-height:56px;font-size:19px}
+.note{font-size:14px;color:var(--mute)}
+/* session */
+#session{position:fixed;inset:0;background:#0b151c;color:#e8f1f0;z-index:10;display:none;flex-direction:column;align-items:center;justify-content:space-between;padding:calc(14px + env(safe-area-inset-top)) 16px calc(22px + env(safe-area-inset-bottom));transition:opacity 2s}
+#session.on{display:flex}
+#session .shead{width:100%;max-width:560px;display:flex;justify-content:space-between;align-items:center}
+#session .shead b{font-family:Outfit;font-size:18px}
+.x{width:44px;height:44px;border-radius:50%;background:#ffffff14;font-size:22px;line-height:44px}
+.stage{position:relative;width:min(82vw,360px);aspect-ratio:1;display:grid;place-items:center}
+.ring{position:absolute;inset:0;border-radius:50%;border:1.5px solid #ffffff22}
+.ring.r2{inset:25%;border-style:dashed;border-color:#ffffff1a}
+.ball{position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 38% 34%,color-mix(in srgb,var(--c) 40%,white),var(--c) 55%,color-mix(in srgb,var(--c) 60%,#0b151c));box-shadow:0 0 80px color-mix(in srgb,var(--c) 45%,transparent);transform:scale(.5);will-change:transform}
+.phase{position:relative;text-align:center;color:#0b151c}
+.phase b{display:block;font-family:Outfit;font-size:clamp(24px,7vw,34px);font-weight:700}
+.phase span{display:block;font-family:Outfit;font-size:20px;font-weight:600;opacity:.8;min-height:1.3em}
+.sfoot{width:100%;max-width:560px;display:grid;gap:14px;justify-items:center}
+.bar{width:100%;height:6px;border-radius:9px;background:#ffffff1a;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--c)}
+.sfoot .row{width:100%;color:#a9bcc0;font-size:15px}
+.ctrl{display:flex;gap:12px}
+.ctrl button{min-width:64px;min-height:52px;padding:0 20px;border-radius:99px;background:#ffffff14;font-weight:600}
+#session.sleep.deep .shead,#session.sleep.deep .sfoot{opacity:.18}
+#session.sleep.deep{background:#05090c}
+#session.sleep.deep .ball{filter:brightness(.45)}
+/* done */
+.done{text-align:center;padding-top:40px}
+.done .big{font-family:Outfit;font-size:64px;font-weight:700;line-height:1}
+.done h2{font-size:32px;margin:18px 0 6px}
+.done .btn{margin-top:24px}
+/* stats */
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:22px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px}
+.kpi b{display:block;font-family:Outfit;font-size:34px;line-height:1.1}
+.kpi span{color:var(--mute);font-size:14px}
+.kpi.hl{background:var(--coral);color:#1a0d08;border-color:var(--coral)}.kpi.hl span{color:#1a0d08b0}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;align-items:end;height:160px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 12px 10px;margin:10px 0 22px}
+.week div{display:grid;grid-template-rows:1fr auto auto;height:100%;text-align:center;gap:4px}
+.week i{align-self:end;display:block;border-radius:8px 8px 4px 4px;background:var(--sea);min-height:4px}
+.week i.today{background:var(--coral)}
+.week small{font-size:12px;color:var(--mute)}
+.week em{font-style:normal;font-size:12px;font-weight:600}
+.cats{display:grid;gap:10px;margin:10px 0 22px}
+.crow{display:grid;grid-template-columns:9em minmax(0,1fr) 4em;gap:10px;align-items:center;font-size:15px}
+.crow .t{height:12px;border-radius:9px;background:var(--line);overflow:hidden}.crow .t i{display:block;height:100%;background:var(--c)}
+.crow em{font-style:normal;text-align:right;color:var(--mute)}
+.hist{display:grid;gap:8px;margin-top:10px}
+.hist div{display:flex;justify-content:space-between;gap:10px;padding:10px 14px;border-radius:14px;background:var(--card);border:1px solid var(--line);font-size:15px}
+.hist span{color:var(--mute)}
+h3.sec{font-size:20px;margin-top:8px}
+/* about */
+.ev{display:grid;gap:10px;margin:12px 0 24px}
+.ev details{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px}
+.ev summary{font-weight:600;cursor:pointer;display:flex;justify-content:space-between;gap:10px;align-items:center;min-height:32px}
+.ev summary em{font-style:normal;font-size:13px;padding:2px 10px;border-radius:99px;background:color-mix(in srgb,var(--c) 22%,transparent);white-space:nowrap}
+.ev p{margin:8px 0 0;font-size:15px}
+.ev a{color:var(--sea)}
+.warn{border:1.5px solid var(--coral);border-radius:16px;padding:14px;margin:16px 0;font-size:15px}
+@media (prefers-reduced-motion:reduce){.hero .orb,.hero .orb2{animation:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="view on" id="v-home">
+  <div class="top"><h1>Andas</h1><span class="chip" id="streakChip">0 dagar i rad</span></div>
+  <div class="hero" id="hero"><div class="orb2"></div><div class="orb"></div>
+    <small id="heroWhen">Förslag just nu</small><h2 id="heroName">Resonans 5,5</h2><p id="heroDesc"></p>
+    <button class="btn" id="heroGo">Starta</button></div>
+  <div id="cats"></div>
+</div>
+
+<div class="view setup" id="v-setup"></div>
+
+<div class="view" id="v-done"></div>
+
+<div class="view" id="v-stats">
+  <div class="top"><h1>Statistik</h1></div>
+  <div id="statsBody"></div>
+</div>
+
+<div class="view" id="v-about">
+  <div class="top"><h1>Om & inställningar</h1></div>
+  <h3 class="sec">Guidning</h3>
+  <div class="toggles" id="setToggles" style="margin-top:10px"></div>
+  <div class="field"><div class="row"><label for="vol">Volym</label><span id="volV"></span></div><input type="range" id="vol" min="0" max="1" step="0.05"></div>
+  <button class="btn ghost" id="testVoice">Testa röst och ljud</button>
+  <p class="note" id="voiceInfo"></p>
+
+  <h3 class="sec" style="margin-top:26px">Vad forskningen säger</h3>
+  <div class="ev" id="evidence"></div>
+
+  <div class="warn"><b>Säkerhet.</b> Andas aldrig på det här sättet i vatten, när du kör bil eller på annat ställe där yrsel kan vara farligt. Pass med andningsuppehåll ska kännas lätta – sluta om du blir yr. Har du hjärt‑ eller lungsjukdom, högt blodtryck eller är gravid: prata med vården först. Appen ger inga medicinska råd.</div>
+
+  <h3 class="sec">Din data</h3>
+  <p class="note">Passen sparas bara i den här webbläsaren på den här enheten.</p>
+  <button class="btn ghost" id="clearData">Rensa all statistik</button>
+  <p class="note" id="clearMsg"></p>
+</div>
+
+</div>
+
+<nav id="nav">
+  <button class="on" data-v="home">Pass</button>
+  <button data-v="stats">Statistik</button>
+  <button data-v="about">Om</button>
+</nav>
+
+<div id="session">
+  <div class="shead"><b id="sName"></b><button class="x" id="sClose" aria-label="Avsluta passet">×</button></div>
+  <div class="stage"><div class="ring"></div><div class="ring r2"></div><div class="ball" id="ball"></div>
+    <div class="phase"><b id="sPhase">Gör dig redo</b><span id="sSub"></span></div></div>
+  <div class="sfoot">
+    <div class="bar"><i id="sBar"></i></div>
+    <div class="row"><span id="sEl">0:00</span><span id="sLeft"></span></div>
+    <div class="ctrl"><button id="sPause">Paus</button><button id="sSound">Ljud på</button></div>
+  </div>
+</div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+const CATS={
+  hrv:{name:'HRV & nervsystem',c:'var(--hrv)'},
+  lop:{name:'Löpning',c:'var(--lop)'},
+  aterh:{name:'Återhämtning',c:'var(--aterh)'},
+  somn:{name:'Sömn',c:'var(--somn)'}
+};
+const LABEL={in:'Andas in',in2:'Fyll på',ut:'Andas ut',hin:'Håll',hut:'Håll'};
+const SAY={in:'Andas in',in2:'Lite till',ut:'Andas ut',hin:'Håll',hut:'Håll'};
+
+const PROGRAMS=[
+ {id:'resonans',cat:'hrv',name:'Resonans 5,5',short:'5,5 s in · 5,5 s ut',mins:[5,10,15,20],def:10,phases:[['in',5.5],['ut',5.5]],
+  desc:'Ungefär 5,5 andetag i minuten – den takt där puls och andning svänger i fas och HRV blir som störst. Andas lugnt genom näsan, ner i magen.',
+  why:'Resonansandning (4,5–7 andetag/min) ger tydligt högre HRV under passet. Gjort dagligen i flera veckor stärker det nervsystemets förmåga att varva ner.'},
+ {id:'sigh',cat:'hrv',name:'Cyclic sighing',short:'2 in · 1 till · 6 ut',mins:[3,5,8],def:5,phases:[['in',2.5],['in2',1],['ut',6]],
+  desc:'En djup inandning genom näsan, en kort extra inandning till, sedan en lång, långsam utandning genom munnen.',
+  why:'I en studie från Stanford (2023) gav 5 minuter om dagen bättre humör och lägre andningsfrekvens i vila än mindfulness.'},
+ {id:'morgon',cat:'hrv',name:'Morgonstart',short:'4 s in · 6 s ut',mins:[3,5,10],def:5,phases:[['in',4],['ut',6]],
+  desc:'Kort pass efter uppvaknandet. Längre utandning än inandning ger en lugn men vaken start.',
+  why:'Utandningen aktiverar vagusnerven och sänker pulsen. 6 andetag/min är nära resonanstakten.'},
+ {id:'box',cat:'hrv',name:'Fokus',short:'4 in · 4 håll · 4 ut · 4 håll',mins:[2,4,6],def:4,phases:[['in',4],['hin',4],['ut',4],['hut',4]],
+  desc:'Boxandning för fokus före tävling, prov eller ett viktigt möte. Inte efter hårda pass.',
+  why:'Jämn rytm ger fokus. Efter intervallpass är däremot lugn 6/min-andning bättre för återhämtningen.'},
+
+ {id:'fore',cat:'lop',name:'Före löpning',short:'3 s in · 2 s ut',mins:[2,3,5],def:3,phases:[['in',3],['ut',2]],
+  desc:'Kort uppvärmning för andningen innan du springer. Fyll lungorna helt genom näsan, släpp ut kort och avslappnat.',
+  why:'Att väcka andningsmusklerna före start har stöd i studier på uppvärmning av andningsmusklerna, som gav bättre 3200‑meterstider hos löpare.'},
+ {id:'rytm',cat:'lop',name:'Löprytm',short:'Andas i takt med stegen',kind:'run',mins:[10,20,30,45,60],def:20,
+  desc:'Klickljud i din stegfrekvens. Hög ton = börja andas in, låg ton = börja andas ut. Ha ljudet i hörlurarna.',
+  why:'Löpare kopplar ofta andningen till stegen, och mönstret skiftar med farten: lugnt 3:3 eller 3:2, medel 2:2, hårt 2:1. Udda mönster som 3:2 gör att utandningen hamnar på olika fot varannan gång.'},
+ {id:'nasa',cat:'lop',name:'Näsandning, lugnt pass',short:'Rytmstöd 3:3 för lätt jogg',kind:'run',pattern:'3:3',mins:[10,20,30,45],def:20,
+  desc:'Jogga så lugnt att du kan andas enbart genom näsan. Rytmen hjälper dig hålla nere farten.',
+  why:'Näsandning håller tempot lågt och tränar andningskontroll. Det ger längre andningsuppehåll men ingen bevisad ökning av VO2max – se det som ett verktyg för lugna pass.'},
+
+ {id:'efter',cat:'aterh',name:'Efter passet',short:'4 s in · 6 s ut',mins:[5,8,10],def:8,phases:[['in',4],['ut',6]],
+  desc:'Gör det liggande direkt efter träningen, gärna med benen upp. Lång, mjuk utandning.',
+  why:'6 andetag/min direkt efter hård träning gav snabbare pulsåterhämtning och mer parasympatisk aktivitet än vanlig vila, och fungerade bättre än boxandning efter intervaller.'},
+ {id:'vila',cat:'aterh',name:'Vilodag',short:'5 s in · 5 s ut',mins:[10,15,20],def:15,phases:[['in',5],['ut',5]],
+  desc:'Längre lugnt pass för vilodagar. Sitt eller ligg bekvämt.',
+  why:'Regelbunden långsam andning stärker den vagala tonusen, som ofta syns som högre morgon‑HRV över tid.'},
+ {id:'mellan',cat:'aterh',name:'Mellan intervaller',short:'3 s in · 5 s ut',mins:[1,2,3],def:2,phases:[['in',3],['ut',5]],
+  desc:'Kort lugnande andning i vilan mellan intervaller eller set. Prioritera lång utandning.',
+  why:'Att betona utandningen hjälper kroppen att växla ner snabbare även under korta pauser.'},
+
+ {id:'somna',cat:'somn',name:'Somna',short:'4 s in · 6 s ut',sleep:true,mins:[10,15,20],def:15,phases:[['in',4],['ut',6]],
+  desc:'Ligg i sängen med släckt ljus. Rösten tystnar efter första minuten, tonerna blir allt svagare och skärmen mörknar.',
+  why:'15–20 minuter långsam andning (cirka 6/min) före sömn gav kortare insomningstid, färre uppvaknanden och högre vagal aktivitet under natten.'},
+ {id:'478',cat:'somn',name:'4‑7‑8',short:'4 in · 7 håll · 8 ut',sleep:true,mins:[2,3,5],def:3,phases:[['in',4],['hin',7],['ut',8]],
+  desc:'In genom näsan på 4, håll på 7, blås ut genom munnen på 8. Klassisk övning för att varva ner.',
+  why:'Lång utandning och lugnt tempo (ca 3 andetag/min) sänker pulsen. Forskningen är tunnare än för 6/min, men många tycker om den.'},
+ {id:'djup',cat:'somn',name:'Djup nedvarvning',short:'4 s in · 8 s ut',sleep:true,mins:[10,15,20],def:10,phases:[['in',4],['ut',8]],
+  desc:'Ännu längre utandning, 5 andetag i minuten. Bra när tankarna snurrar.',
+  why:'Ju längre utandning jämfört med inandning, desto mer lugnande effekt på hjärtrytmen.'},
+
+ {id:'egen',cat:'hrv',name:'Egen rytm',short:'Ställ in själv',kind:'custom',mins:[3,5,10,15,20],def:5,
+  desc:'Bygg ditt eget mönster med inandning, håll, utandning och håll.',
+  why:'Sikta på 4,5–7 andetag i minuten och längre utandning än inandning om målet är lugn och HRV.'}
+];
+const byId=id=>PROGRAMS.find(p=>p.id===id);
+
+const PATTERNS=[['3:3','Lätt'],['3:2','Lugnt'],['2:2','Medel'],['2:1','Hårt']];
+
+let S=Object.assign({sound:true,voice:'start',vib:true,vol:0.7,cadence:170,pattern:'3:2',custom:{in:4,hin:0,ut:6,hut:0},mins:{}},store.get('andas.settings',{}));
+const saveS=()=>store.set('andas.settings',S);
+let LOG=store.get('andas.log',[]);
+const saveLog=()=>store.set('andas.log',LOG);
+
+const fmt=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+const dayKey=d=>{d=new Date(d);return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------- views ---------- */
+let view='home';
+function show(v){
+  view=v;
+  document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id==='v-'+v));
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+  if(v==='stats')renderStats();
+  if(v==='home')renderHome();
+  scrollTo(0,0);
+}
+$('#nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(b.dataset.v)});
+
+function suggestion(){
+  const h=new Date().getHours();
+  if(h>=4&&h<10)return['Godmorgon','morgon'];
+  if(h>=21||h<4)return['Dags att varva ner','somna'];
+  if(h>=17)return['Efter dagens pass','efter'];
+  return['Förslag just nu','resonans'];
+}
+function streak(){
+  const days=new Set(LOG.map(l=>dayKey(l.t)));
+  let d=new Date(),n=0;
+  if(!days.has(dayKey(d)))d.setDate(d.getDate()-1);
+  while(days.has(dayKey(d))){n++;d.setDate(d.getDate()-1)}
+  return n;
+}
+function renderHome(){
+  const [when,id]=suggestion(),p=byId(id);
+  $('#heroWhen').textContent=when;$('#heroName').textContent=p.name;$('#heroDesc').textContent=p.short+' · '+(S.mins[p.id]||p.def)+' min';
+  $('#heroGo').onclick=()=>openSetup(p.id);
+  const n=streak();$('#streakChip').textContent=n+(n===1?' dag':' dagar')+' i rad';
+  $('#cats').innerHTML=Object.entries(CATS).map(([k,c])=>`<section class="cat" style="--c:${c.c}"><h3><i></i>${c.name}</h3><div class="list">`+
+    PROGRAMS.filter(p=>p.cat===k).map(p=>`<button class="prog" data-id="${p.id}"><div class="dot">${p.kind==='run'?'♪':(S.mins[p.id]||p.def)+'′'}</div><div><b>${p.name}</b><span>${p.short}</span></div><em>›</em></button>`).join('')+
+    `</div></section>`).join('');
+}
+$('#cats').addEventListener('click',e=>{const b=e.target.closest('.prog');if(b)openSetup(b.dataset.id)});
+
+/* ---------- setup ---------- */
+let cur=null;
+function sw(on){return `<span class="sw ${on?'on':''}"></span>`}
+function togglesHTML(){
+  return `<button class="tog" data-t="sound">Ljud ${sw(S.sound)}</button>
+  <div class="tog"><label for="voiceSel">Röst</label><select id="voiceSel" data-t="voice"><option value="off">Av</option><option value="start">Första minuten</option><option value="full">Hela passet</option></select></div>
+  <button class="tog" data-t="vib">Vibration ${sw(S.vib)}</button>`;
+}
+function bindToggles(root){
+  root.querySelectorAll('button.tog').forEach(b=>b.onclick=()=>{const k=b.dataset.t;S[k]=!S[k];saveS();b.querySelector('.sw').classList.toggle('on',S[k])});
+  const sel=root.querySelector('select');sel.value=S.voice;sel.onchange=()=>{S.voice=sel.value;saveS()};
+}
+function openSetup(id){
+  const p=byId(id);cur=p;const c=CATS[p.cat];
+  const m=S.mins[p.id]||p.def;
+  let extra='';
+  if(p.kind==='run'){
+    const pat=p.pattern||S.pattern;
+    extra=`<div class="field"><div class="row"><label for="cad">Stegfrekvens</label><b id="cadV">${S.cadence} steg/min</b></div><input type="range" id="cad" min="140" max="200" step="2" value="${S.cadence}"><p class="note">Vanligt är 160–185. Klockan visar din kadens.</p></div>
+    <div class="field"><span class="lbl">Andningsmönster (steg in : steg ut)</span><div class="chips" id="pat">${PATTERNS.map(([v,t])=>`<button data-v="${v}" class="${v===pat?'on':''}">${v}<small>${t}</small></button>`).join('')}</div></div>`;
+  }
+  if(p.kind==='custom'){
+    const L={in:'Andas in',hin:'Håll efter in',ut:'Andas ut',hut:'Håll efter ut'};
+    extra=`<div class="field">`+Object.keys(L).map(k=>`<div class="row"><label for="c-${k}">${L[k]}</label><b id="cv-${k}">${S.custom[k]} s</b></div><input type="range" id="c-${k}" data-k="${k}" min="${k==='in'||k==='ut'?1:0}" max="12" step="0.5" value="${S.custom[k]}">`).join('')+`<p class="note" id="bpm"></p></div>`;
+  }
+  $('#v-setup').style.setProperty('--c',c.c);
+  $('#v-setup').innerHTML=`<button class="back" id="back">‹ Tillbaka</button>
+   <span class="tag" style="--c:${c.c}">${c.name}</span><h2>${p.name}</h2><p>${p.desc}</p>
+   <div class="why"><b>Varför</b>${p.why}</div>
+   <div class="field"><span class="lbl">Längd</span><div class="chips" id="mins">${p.mins.map(x=>`<button data-v="${x}" class="${x===m?'on':''}">${x} min</button>`).join('')}</div></div>
+   ${extra}
+   <div class="field"><span class="lbl">Guidning</span><div class="toggles">${togglesHTML()}</div></div>
+   <div class="startbar"><button class="btn" id="go">Starta ${p.name}</button></div>`;
+  const v=$('#v-setup');
+  bindToggles(v);
+  $('#back').onclick=()=>show('home');
+  $('#mins').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.mins[p.id]=+b.dataset.v;saveS();$('#mins').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b))};
+  if(p.kind==='run'){
+    $('#cad').oninput=e=>{S.cadence=+e.target.value;$('#cadV').textContent=S.cadence+' steg/min';saveS()};
+    $('#pat').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(p.pattern)p.pattern=b.dataset.v;else S.pattern=b.dataset.v;saveS();$('#pat').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b))};
+  }
+  if(p.kind==='custom'){
+    const upd=()=>{const c=S.custom,t=c.in+c.hin+c.ut+c.hut;$('#bpm').textContent=`${(60/t).toFixed(1).replace('.',',')} andetag per minut`};
+    v.querySelectorAll('input[data-k]').forEach(i=>i.oninput=()=>{S.custom[i.dataset.k]=+i.value;$('#cv-'+i.dataset.k).textContent=i.value+' s';saveS();upd()});upd();
+  }
+  $('#go').onclick=()=>start(p);
+  show('setup');
+}
+
+/* ---------- timeline ---------- */
+function build(p,mins){
+  let ph,step=0;
+  if(p.kind==='run'){const [a,b]=(p.pattern||S.pattern).split(':').map(Number);step=60/S.cadence;ph=[['in',a*step,a],['ut',b*step,b]]}
+  else if(p.kind==='custom'){const c=S.custom;ph=[['in',c.in],['hin',c.hin],['ut',c.ut],['hut',c.hut]].filter(x=>x[1]>0)}
+  else ph=p.phases;
+  const cyc=ph.reduce((a,x)=>a+x[1],0);
+  const n=Math.max(1,Math.round(mins*60/cyc));
+  const phases=[],events=[];let t=0,lvl=0;
+  for(let i=0;i<n;i++)ph.forEach(([type,dur,steps],j)=>{
+    const next=ph[(j+1)%ph.length][0];let to=lvl;
+    if(type==='in')to=next==='in2'?.78:1;if(type==='in2')to=1;if(type==='ut')to=0;
+    phases.push({type,t0:t,t1:t+dur,from:lvl,to});
+    if(p.kind==='run')for(let k=0;k<steps;k++)events.push({t:t+k*step,k:'click',type,acc:k===0});
+    else if(type!=='hin'&&type!=='hut')events.push({t,k:'tone',type,dur});
+    lvl=to;t+=dur;
+  });
+  events.push({t:t+.15,k:'end'});
+  return{phases,events,total:t};
+}
+
+/* ---------- audio ---------- */
+let ctx=null,master=null;
+function tone(at,dur,type,scale){
+  const o=ctx.createOscillator(),o2=ctx.createOscillator(),g=ctx.createGain();
+  const up=type!=='ut',f0=type==='in2'?262:up?196:294,f1=type==='in2'?294:up?262:196;
+  o.type='sine';o2.type='sine';
+  o.frequency.setValueAtTime(f0,at);o.frequency.linearRampToValueAtTime(f1,at+dur);
+  o2.frequency.setValueAtTime(f0*1.5,at);o2.frequency.linearRampToValueAtTime(f1*1.5,at+dur);
+  const g2=ctx.createGain();g2.gain.value=.25;
+  const v=.22*scale,a=Math.min(.6,dur*.3),r=Math.min(.8,dur*.35);
+  g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(v,at+a);g.gain.linearRampToValueAtTime(v*.75,at+dur-r);g.gain.linearRampToValueAtTime(0,at+dur);
+  o.connect(g);o2.connect(g2).connect(g);g.connect(master);
+  o.start(at);o2.start(at);o.stop(at+dur+.05);o2.stop(at+dur+.05);
+}
+function click(at,type,acc){
+  const o=ctx.createOscillator(),g=ctx.createGain();
+  o.type='triangle';o.frequency.value=acc?(type==='in'?1320:660):440;
+  const v=acc?.5:.18;
+  g.gain.setValueAtTime(v,at);g.gain.exponentialRampToValueAtTime(.001,at+(acc?.12:.05));
+  o.connect(g).connect(master);o.start(at);o.stop(at+.15);
+}
+function chime(at,soft){
+  [523,659,784].forEach((f,i)=>{const o=ctx.createOscillator(),g=ctx.createGain();o.type='sine';o.frequency.value=f;
+    const t=at+i*.18,v=soft?.05:.16;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+2.2);
+    o.connect(g).connect(master);o.start(t);o.stop(t+2.3)});
+}
+
+/* ---------- voice ---------- */
+let svVoice=null;
+function pickVoice(){
+  try{const vs=speechSynthesis.getVoices();svVoice=vs.find(v=>/^sv/i.test(v.lang)&&/alva|klara|oskar|premium|enhanced/i.test(v.name))||vs.find(v=>/^sv/i.test(v.lang))||null}catch(e){}
+  const info=$('#voiceInfo');if(info)info.textContent=svVoice?`Röst: ${svVoice.name}`:'Ingen svensk röst hittades i den här webbläsaren – installera en svensk röst i telefonens inställningar (Tillgänglighet › Uppläst innehåll).';
+}
+if('speechSynthesis' in window){pickVoice();speechSynthesis.onvoiceschanged=pickVoice}
+function say(t){
+  if(!('speechSynthesis' in window))return;
+  try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='sv-SE';if(svVoice)u.voice=svVoice;u.rate=.9;u.pitch=.95;u.volume=Math.min(1,S.vol+.2);speechSynthesis.speak(u)}catch(e){}
+}
+const vib=p=>{if(S.vib&&navigator.vibrate)try{navigator.vibrate(p)}catch(e){}};
+
+/* ---------- session ---------- */
+let R=null,lock=null;
+const PREROLL=3;
+async function start(p){
+  const mins=S.mins[p.id]||p.def;
+  const tl=build(p,mins);
+  try{ctx=new (window.AudioContext||window.webkitAudioContext)();await ctx.resume()}catch(e){ctx=null}
+  if(ctx){master=ctx.createGain();master.gain.value=S.vol;master.connect(ctx.destination)}
+  const now=ctx?ctx.currentTime:performance.now()/1000;
+  R={p,...tl,start:now+PREROLL,ev:0,ph:-1,paused:false,pauseAt:0,done:false,deep:false};
+  const c=CATS[p.cat].c;
+  const s=$('#session');s.style.setProperty('--c',c);s.className='on'+(p.sleep?' sleep':'');
+  $('#sName').textContent=p.name;$('#sPause').textContent='Paus';$('#sSound').textContent=S.sound?'Ljud på':'Ljud av';
+  document.body.classList.add('insession');
+  try{lock=await navigator.wakeLock.request('screen')}catch(e){lock=null}
+  if(S.voice!=='off'){
+    if(p.kind==='run'){const [a,b]=(p.pattern||S.pattern).split(':');say(`Hög ton, andas in på ${a} steg. Låg ton, andas ut på ${b}.`)}
+    else say('Gör dig redo');
+  }
+  R.timer=setInterval(schedule,50);schedule();
+  requestAnimationFrame(frame);
+}
+const clock=()=>ctx?ctx.currentTime:performance.now()/1000;
+function schedule(){
+  if(!R||R.paused||R.done)return;
+  const now=clock();
+  while(R.ev<R.events.length&&R.start+R.events[R.ev].t<now+1.2){
+    const e=R.events[R.ev],at=R.start+e.t;
+    if(ctx&&S.sound&&at>=now-.05){
+      if(e.k==='tone')tone(at,e.dur,e.type,R.p.sleep?Math.max(.25,1-.75*e.t/R.total):1);
+      else if(e.k==='click')click(at,e.type,e.acc);
+      else if(e.k==='end')chime(at,R.p.sleep);
+    }
+    R.ev++;
+  }
+}
+const ease=x=>.5-.5*Math.cos(Math.PI*x);
+function frame(){
+  if(!R||R.done)return;
+  if(R.paused){requestAnimationFrame(frame);return}
+  const el=clock()-R.start;
+  const ball=$('#ball');
+  if(el<0){
+    ball.style.transform='scale(.5)';$('#sPhase').textContent='Gör dig redo';$('#sSub').textContent=Math.ceil(-el);
+    $('#sEl').textContent='0:00';$('#sLeft').textContent='−'+fmt(R.total);
+    requestAnimationFrame(frame);return;
+  }
+  if(el>=R.total){finish(true);return}
+  let i=Math.max(0,R.ph);while(i<R.phases.length-1&&el>=R.phases[i].t1)i++;
+  const ph=R.phases[i];
+  if(i!==R.ph){R.ph=i;onPhase(ph,el)}
+  const x=(el-ph.t0)/(ph.t1-ph.t0),lvl=ph.from+(ph.to-ph.from)*ease(Math.min(1,x));
+  ball.style.transform=`scale(${.5+.5*lvl})`;
+  const left=ph.t1-el;
+  $('#sSub').textContent=R.p.kind==='run'?'':(ph.t1-ph.t0>=2?Math.ceil(left):'');
+  $('#sBar').style.width=(100*el/R.total)+'%';
+  $('#sEl').textContent=fmt(el);$('#sLeft').textContent='−'+fmt(R.total-el);
+  if(R.p.sleep&&!R.deep&&el>60){R.deep=true;$('#session').classList.add('deep')}
+  requestAnimationFrame(frame);
+}
+function onPhase(ph,el){
+  $('#sPhase').textContent=LABEL[ph.type];
+  const run=R.p.kind==='run';
+  if(!run){
+    const allow=S.voice==='full'||(S.voice==='start'&&el<60);
+    if(allow&&ph.t1-ph.t0>=1.4)say(SAY[ph.type]);
+  }
+  if(ph.type==='in')vib(run?40:[70]);else if(ph.type==='ut')vib(run?[20,40,20]:[30,60,30]);else if(ph.type==='in2')vib(30);else vib(15);
+}
+function teardown(){
+  if(!R)return;
+  R.done=true;clearInterval(R.timer);
+  try{speechSynthesis.cancel()}catch(e){}
+  if(lock){lock.release().catch(()=>{});lock=null}
+  const c=ctx;ctx=null;if(c)setTimeout(()=>c.close().catch(()=>{}),2600);
+  $('#session').className='';document.body.classList.remove('insession');
+}
+function finish(full){
+  const el=Math.min(R.total,Math.max(0,clock()-R.start));
+  const p=R.p,mins=Math.round(el/60*10)/10;
+  if(full&&ctx&&!S.sound){}
+  teardown();
+  if(el>=30){LOG.push({t:Date.now(),id:p.id,cat:p.cat,sec:Math.round(el)});saveLog()}
+  if(full&&S.voice!=='off'&&!p.sleep)setTimeout(()=>say('Bra jobbat'),300);
+  vib([80,80,80]);
+  const n=streak();
+  $('#v-done').innerHTML=`<div class="done"><div class="big" style="color:${CATS[p.cat].c}">${fmt(el)}</div>
+    <h2>${full?'Bra jobbat':'Passet avbröts'}</h2><p class="note">${p.name} · ${el>=30?'sparat i statistiken':'för kort för att sparas'}</p>
+    <p><span class="chip">${n}${n===1?' dag':' dagar'} i rad</span></p>
+    <button class="btn" id="doneHome">Till passen</button></div>`;
+  $('#doneHome').onclick=()=>show('home');
+  show('done');
+}
+$('#sClose').onclick=()=>{if(R&&!R.done)finish(false)};
+$('#sPause').onclick=async()=>{
+  if(!R||R.done)return;
+  if(!R.paused){R.paused=true;R.pauseAt=clock();if(ctx)await ctx.suspend();try{speechSynthesis.cancel()}catch(e){}$('#sPause').textContent='Fortsätt';$('#sPhase').textContent='Paus'}
+  else{if(ctx)await ctx.resume();else R.start+=clock()-R.pauseAt;R.paused=false;R.ph=-1;$('#sPause').textContent='Paus'}
+};
+$('#sSound').onclick=()=>{S.sound=!S.sound;saveS();$('#sSound').textContent=S.sound?'Ljud på':'Ljud av';if(master)master.gain.value=S.sound?S.vol:0};
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&R&&!R.done&&!lock)navigator.wakeLock?.request('screen').then(l=>lock=l).catch(()=>{})});
+
+/* ---------- stats ---------- */
+function renderStats(){
+  const total=LOG.reduce((a,l)=>a+l.sec,0);
+  const days=[];const now=new Date();
+  for(let i=6;i>=0;i--){const d=new Date(now);d.setDate(d.getDate()-i);const k=dayKey(d);days.push({k,lab:i===0?'Idag':d.toLocaleDateString('sv-SE',{weekday:'short'}).replace('.',''),m:LOG.filter(l=>dayKey(l.t)===k).reduce((a,l)=>a+l.sec,0)/60,today:i===0})}
+  const max=Math.max(10,...days.map(d=>d.m));
+  const byCat=Object.keys(CATS).map(k=>({k,m:LOG.filter(l=>l.cat===k).reduce((a,l)=>a+l.sec,0)/60}));
+  const cmax=Math.max(1,...byCat.map(c=>c.m));
+  const n=streak();
+  $('#statsBody').innerHTML=`<div class="kpis"><div class="kpi hl"><b>${n}</b><span>dagar i rad</span></div><div class="kpi"><b>${LOG.length}</b><span>pass</span></div><div class="kpi"><b>${Math.round(total/60)}</b><span>minuter</span></div></div>
+   <h3 class="sec">Senaste 7 dagarna</h3>
+   <div class="week">${days.map(d=>`<div><i class="${d.today?'today':''}" style="height:${Math.round(100*d.m/max)}%"></i><em>${d.m?Math.round(d.m):''}</em><small>${d.lab}</small></div>`).join('')}</div>
+   <h3 class="sec">Minuter per mål</h3>
+   <div class="cats">${byCat.map(c=>`<div class="crow" style="--c:${CATS[c.k].c}"><span>${CATS[c.k].name}</span><div class="t"><i style="width:${100*c.m/cmax}%"></i></div><em>${Math.round(c.m)} min</em></div>`).join('')}</div>
+   <h3 class="sec">Senaste passen</h3>
+   <div class="hist">${LOG.length?LOG.slice(-8).reverse().map(l=>{const p=byId(l.id);return `<div><b>${esc(p?p.name:l.id)}</b><span>${new Date(l.t).toLocaleDateString('sv-SE',{day:'numeric',month:'short'})} · ${Math.max(1,Math.round(l.sec/60))} min</span></div>`}).join(''):'<p class="note">Inga pass ännu. Börja med Resonans 5,5 i fem minuter.</p>'}</div>`;
+}
+
+/* ---------- about ---------- */
+const EVID=[
+ ['hrv','Högre HRV','Starkt stöd','Långsam andning runt 5,5–6 andetag/min ger tydligt högre HRV under passet. Daglig träning i veckor ger måttliga förbättringar i vila.','https://pubmed.ncbi.nlm.nih.gov/24380741/'],
+ ['hrv','Stress och humör','Måttligt stöd','5 minuter cyclic sighing om dagen gav bättre humör och lägre andningsfrekvens än mindfulness (Stanford 2023, 111 deltagare).','https://pubmed.ncbi.nlm.nih.gov/36630953/'],
+ ['lop','Löpning och uthållighet','Måttligt stöd','Bäst stöd har inandningsmuskelträning med ett andningsmotstånd (t.ex. 30 andetag två gånger om dagen i 6+ veckor): bättre tidslopp och mindre andfåddhet.','https://pubmed.ncbi.nlm.nih.gov/22765281/'],
+ ['lop','Steg och andning i takt','Svagt–måttligt','Löpare kopplar ofta andning till steg och mönstret skiftar med farten. Kan minska andningsarbetet och hjälpa att hålla tempot.','https://www.ncbi.nlm.nih.gov/pmc/articles/PMC3741319/'],
+ ['lop','VO2max','Svagt stöd','Andning höjer inte VO2max direkt – det gör träningen. Näsandning och andningsuppehåll förlänger andhållningstiden men har inte visat högre VO2max.','https://www.mdpi.com/2075-4663/13/2/31'],
+ ['aterh','Återhämtning','Måttligt stöd','6 andetag/min direkt efter hård träning ger snabbare pulsåterhämtning, och var bättre än boxandning efter intervaller.','https://pmc.ncbi.nlm.nih.gov/articles/PMC12622787'],
+ ['somn','Sömn','Måttligt stöd, små studier','15–20 minuter långsam andning före sömn: kortare insomningstid, färre uppvaknanden och högre vagal aktivitet under natten.','https://pubmed.ncbi.nlm.nih.gov/32366866/']
+];
+function renderAbout(){
+  const t=$('#setToggles');t.innerHTML=togglesHTML();bindToggles(t);
+  $('#vol').value=S.vol;$('#volV').textContent=Math.round(S.vol*100)+'%';
+  $('#evidence').innerHTML=EVID.map(([c,h,lvl,txt,url])=>`<details style="--c:${CATS[c].c}"><summary>${h}<em>${lvl}</em></summary><p>${txt} <a href="${url}" target="_blank" rel="noopener">Källa</a></p></details>`).join('');
+}
+$('#vol').oninput=e=>{S.vol=+e.target.value;$('#volV').textContent=Math.round(S.vol*100)+'%';saveS()};
+$('#testVoice').onclick=()=>{
+  say('Andas in. Andas ut.');
+  try{const c=new (window.AudioContext||window.webkitAudioContext)();const g=c.createGain();g.gain.value=S.vol;g.connect(c.destination);
+    const prev=[ctx,master];ctx=c;master=g;tone(c.currentTime+.05,2,'in',1);tone(c.currentTime+2.1,2,'ut',1);ctx=prev[0];master=prev[1];setTimeout(()=>c.close(),4500)}catch(e){}
+};
+$('#clearData').onclick=()=>{
+  const b=$('#clearData');
+  if(b.dataset.sure){LOG=[];saveLog();b.textContent='Rensa all statistik';delete b.dataset.sure;$('#clearMsg').textContent='Statistiken är rensad.';return}
+  b.dataset.sure='1';b.textContent='Tryck igen för att bekräfta';$('#clearMsg').textContent='';
+};
+document.querySelector('nav [data-v=about]').addEventListener('click',renderAbout);
+
+renderHome();renderAbout();
+if('serviceWorker' in navigator&&location.protocol!=='file:'){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+}
+</script>
+</body>
+</html>
