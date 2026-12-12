@@ -18,7 +18,7 @@
 :root{color-scheme:light dark;
 --bg:light-dark(#eef3f2,#0e1a22);--card:light-dark(#ffffff,#15252f);--ink:light-dark(#10202a,#e8f1f0);--mute:light-dark(#526670,#93a9ae);
 --line:light-dark(#d6e0df,#22363f);--sea:#2b8a9c;--coral:#ff6b4a;
---hrv:#2fa3b5;--lop:#ff6b4a;--aterh:#4f8ff7;--somn:#8f7cf0}
+--hrv:#2fa3b5;--lop:#ff6b4a;--aterh:#4f8ff7;--akt:#e8a317;--somn:#8f7cf0}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
@@ -158,6 +158,7 @@ h3.sec{font-size:20px;margin-top:8px}
 .card .row h3{margin:0}
 [hidden]{display:none!important}
 .sinfo{margin:0;min-height:2.6em;max-width:420px;text-align:center;font-size:18px;line-height:1.3;color:#d5e3e5}
+#sRate{justify-content:center}#sRate button{background:#ffffff14;border-color:#ffffff30;color:#e8f1f0;min-width:52px}#sRate button.on{background:var(--c);color:#0b151c}
 #sRelease{background:var(--c);color:#0b151c;font-weight:700;min-width:140px}
 @media (prefers-reduced-motion:reduce){.hero .orb,.hero .orb2{animation:none}}
 </style>
@@ -224,6 +225,7 @@ h3.sec{font-size:20px;margin-top:8px}
   <div class="stage"><div class="ring"></div><div class="ring r2"></div><div class="ball" id="ball"></div>
     <div class="phase"><b id="sPhase">Gör dig redo</b><span id="sSub"></span></div></div>
   <p class="sinfo" id="sInfo"></p>
+  <div class="chips" id="sRate" hidden><button data-v="1">1</button><button data-v="2">2</button><button data-v="3">3</button><button data-v="4">4</button><button data-v="5">5</button></div>
   <div class="sfoot">
     <div class="bar"><i id="sBar"></i></div>
     <div class="row"><span id="sEl">0:00</span><span id="sLeft"></span></div>
@@ -239,10 +241,11 @@ const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v)
 const CATS={
   hrv:{name:'HRV & nervsystem',c:'var(--hrv)'},
   lop:{name:'Löpning',c:'var(--lop)'},
+  akt:{name:'Aktivering & prestation',c:'var(--akt)'},
   aterh:{name:'Återhämtning',c:'var(--aterh)'},
   somn:{name:'Sömn',c:'var(--somn)'}
 };
-const LABEL={info:'Förbered',in:'Andas in',in2:'Fyll på',ut:'Andas ut',hin:'Håll',hut:'Håll'};
+const LABEL={rate:'Betygsätt',info:'Förbered',in:'Andas in',in2:'Fyll på',ut:'Andas ut',hin:'Håll',hut:'Håll'};
 const SAY={in:'Andas in',in2:'Lite till',ut:'Andas ut',hin:'Håll',hut:'Håll'};
 
 const PROGRAMS=[
@@ -274,6 +277,19 @@ const PROGRAMS=[
    [[['info',5,'Armarna ner. Andas lugnt.']],1],[[['in',4,'Andas in'],['ut',6,'Andas ut']],3]],
   desc:'Ett pass i fyra delar: magandning, revbensandning, full andning till toppen av lungorna och sidostretch av bröstkorgen. Gör det sittande eller stående, gärna efter löpningen.',
   why:'Hur stora lungorna är bestäms mest av längd, ålder och kön, och ändras lite hos vuxna. Det som går att träna är andningsmusklerna och rörligheten i bröstkorgen, så att du lättare använder hela kapaciteten. I små studier gav regelbunden yogaandning något bättre lungfunktion (FVC).'},
+ {id:'reso',cat:'hrv',name:'Hitta din resonanstakt',short:'Testa fem takter · cirka 11 min',kind:'reso',mins:[],def:11,
+  desc:'Du andas två minuter i var och en av takterna 6,5, 6, 5,5, 5 och 4,5 andetag per minut. Efter varje takt betygsätter du hur lugn och bekväm den kändes. Den bästa blir din personliga takt i Resonans-passet.',
+  why:'Resonansfrekvensen är individuell, oftast mellan 4,5 och 7 andetag per minut. Det är där puls och blodtryck svänger mest i fas och HRV blir som störst. Har du en klocka eller ett pulsband med live-HRV, ge högst betyg till takten där pulsen svänger mest.'},
+ {id:'humming',cat:'hrv',name:'Humming',short:'4 s in · 8 s nynna',mins:[3,5,10],def:5,phases:[['in',4,'In genom näsan'],['ut',8,'Nynna mmm']],
+  desc:'Andas in genom näsan. På utandningen nynnar du ett lugnt "mmm" med stängd mun, så att du känner vibrationen i ansiktet. Välj en låg, bekväm ton. Bra före sömn och efter träning.',
+  why:'En studie från Karolinska visade att halten kväveoxid i näsan blev 15 gånger högre när man nynnade, eftersom bihålorna ventileras. Den långa utandningen ger också samma lugnande effekt som annan långsam andning.'},
+ {id:'kraft',cat:'akt',name:'Kraftandning',short:'Wim Hof-stil · djupa andetag och håll',kind:'power',mins:[],def:10,
+  desc:'Sitt eller ligg. 30 djupa, snabba andetag i rad, andas sedan ut och håll andan med tomma lungor tills kroppen vill andas – tryck då på cirkeln. Ta ett djupt andetag och håll i 15 sekunder. Upprepa i flera rundor.',
+  why:'Metoden ger en kraftig adrenalinkick och påverkar immunsvaret i studier. Den känns energigivande, men i en studie på löpare förbättrades inte spurtförmågan. Se den som en mental och fysisk aktivering, inte som ett sätt att springa fortare.'},
+ {id:'snabb',cat:'akt',name:'Snabb aktivering',short:'Korta, snabba andetag · 3 min',kind:'seq',mins:[],def:3,
+  seq:[[[['info',6,'Snabba, kraftfulla andetag genom näsan.']],1],[[['in',.9],['ut',.9]],20],[[['in',4,'Lugnt in'],['ut',4,'Lugnt ut']],3],[[['in',.9],['ut',.9]],20],[[['in',4,'Lugnt in'],['ut',4,'Lugnt ut']],3],[[['in',.9],['ut',.9]],20],[[['in',4,'Lugnt in'],['ut',4,'Lugnt ut']],3]],
+  desc:'Tre rundor med 20 snabba andetag genom näsan och lugn andning emellan. Gör det före ett pass, en tävling eller när du är trött. Sitt eller stå stilla.',
+  why:'Snabb andning höjer pulsen och vakenheten under en kort stund. Forskningsstödet för bättre prestation är svagt, men många använder det som en del av uppvärmningen.'},
  {id:'fore',cat:'lop',name:'Före löpning',short:'3 s in · 2 s ut',mins:[2,3,5],def:3,phases:[['in',3],['ut',2]],
   desc:'Kort uppvärmning för andningen innan du springer. Fyll lungorna helt genom näsan, släpp ut kort och avslappnat.',
   why:'Att väcka andningsmusklerna före start har stöd i studier på uppvärmning av andningsmusklerna, som gav bättre 3200‑meterstider hos löpare.'},
@@ -312,7 +328,7 @@ const byId=id=>PROGRAMS.find(p=>p.id===id);
 
 const PATTERNS=[['3:3','Lätt'],['3:2','Lugnt'],['2:2','Medel'],['2:1','Hårt']];
 
-let S=Object.assign({sound:true,voice:'start',vib:true,vol:0.7,cadence:170,pattern:'3:2',custom:{in:4,hin:0,ut:6,hut:0},mins:{},imtLevel:3,ambient:'av',ambVol:.5,voicePack:'system',holdRounds:8,holdRest:60},store.get('andas.settings',{}));
+let S=Object.assign({sound:true,voice:'start',vib:true,vol:0.7,cadence:170,pattern:'3:2',custom:{in:4,hin:0,ut:6,hut:0},mins:{},imtLevel:3,ambient:'av',ambVol:.5,voicePack:'system',holdRounds:8,holdRest:60,powRounds:3,powBreaths:30,reso:0},store.get('andas.settings',{}));
 const saveS=()=>store.set('andas.settings',S);
 let LOG=store.get('andas.log',[]);
 const saveLog=()=>store.set('andas.log',LOG);
@@ -360,7 +376,7 @@ function renderHome(){
   renderHomeExtra();
   const n=streak();$('#streakChip').textContent=n+(n===1?' dag':' dagar')+' i rad';
   $('#cats').innerHTML=Object.entries(CATS).map(([k,c])=>`<section class="cat" style="--c:${c.c}"><h3><i></i>${c.name}</h3><div class="list">`+
-    PROGRAMS.filter(p=>p.cat===k).map(p=>`<button class="prog" data-id="${p.id}"><div class="dot">${p.kind==='run'?'♪':p.kind==='imt'?'30×':p.kind==='hold'?S.holdRounds+'×':(S.mins[p.id]||p.def)+'′'}</div><div><b>${p.name}</b><span>${p.short}</span></div><em>›</em></button>`).join('')+
+    PROGRAMS.filter(p=>p.cat===k).map(p=>`<button class="prog" data-id="${p.id}"><div class="dot">${p.kind==='run'?'♪':p.kind==='imt'?'30×':p.kind==='hold'?S.holdRounds+'×':p.kind==='power'?S.powRounds+'×':(S.mins[p.id]||p.def)+'′'}</div><div><b>${p.name}</b><span>${p.short}</span></div><em>›</em></button>`).join('')+
     `</div></section>`).join('');
 }
 $('#cats').addEventListener('click',e=>{const b=e.target.closest('.prog');if(b)openSetup(b.dataset.id)});
@@ -404,11 +420,17 @@ function openSetup(id,fm){
     <div class="field"><span class="lbl">Vila mellan rundorna</span><div class="chips" id="hP">${[45,60,90].map(x=>`<button data-v="${x}" class="${x===S.holdRest?'on':''}">${x} s</button>`).join('')}</div></div>
     <div class="warn"><b>Säkerhet.</b> Aldrig i eller nära vatten och aldrig när du cyklar eller kör. Gå på säker mark. Släpp direkt om du blir yr eller ser flimmer. Har du hjärt- eller lungsjukdom eller högt blodtryck, eller är gravid, ska du prata med vården innan du gör övningen. Appen säger åt dig att andas efter ${HOLDCAP} sekunder.</div>`;
   }
+  if(p.kind==='power'){
+    extra=`<div class="field"><span class="lbl">Antal rundor</span><div class="chips" id="pR">${[2,3,4].map(x=>`<button data-v="${x}" class="${x===S.powRounds?'on':''}">${x}</button>`).join('')}</div></div>
+    <div class="field"><span class="lbl">Andetag per runda</span><div class="chips" id="pB">${[30,40].map(x=>`<button data-v="${x}" class="${x===S.powBreaths?'on':''}">${x}</button>`).join('')}</div></div>
+    <div class="warn"><b>Säkerhet.</b> Gör det bara sittande eller liggande – aldrig i eller nära vatten, i duschen, när du kör eller står upp. Du kan svimma utan förvarning. Pirrningar och yrsel är vanligt; sluta om det känns obehagligt. Avstå vid epilepsi, hjärtsjukdom, högt blodtryck eller graviditet.</div>`;
+  }
+  if(p.kind==='reso')extra=`<p class="note">${S.reso?`Din nuvarande takt: <b>${dec(S.reso)} andetag per minut</b>.`:'Du har inte testat din takt än – Resonans-passet använder 5,5 andetag per minut.'}</p>`;
   $('#v-setup').style.setProperty('--c',c.c);
   $('#v-setup').innerHTML=`<button class="back" id="back">‹ Tillbaka</button>
    <span class="tag" style="--c:${c.c}">${c.name}</span><h2>${p.name}</h2><p>${p.desc}</p>
    <div class="why"><b>Varför</b>${p.why}</div>
-   ${['imt','hold','seq'].includes(p.kind)?'':`<div class="field"><span class="lbl">Längd</span><div class="chips" id="mins">${ml.map(x=>`<button data-v="${x}" class="${x===m?'on':''}">${x} min</button>`).join('')}</div></div>`}
+   ${['imt','hold','seq','power','reso'].includes(p.kind)?'':`<div class="field"><span class="lbl">Längd</span><div class="chips" id="mins">${ml.map(x=>`<button data-v="${x}" class="${x===m?'on':''}">${x} min</button>`).join('')}</div></div>`}
    ${extra}
    <div class="field"><span class="lbl">Guidning</span><div class="toggles">${togglesHTML()}</div></div>
    <div class="startbar"><button class="btn" id="go">Starta passet</button></div>`;
@@ -425,6 +447,7 @@ function openSetup(id,fm){
     v.querySelectorAll('input[data-k]').forEach(i=>i.oninput=()=>{S.custom[i.dataset.k]=+i.value;$('#cv-'+i.dataset.k).textContent=i.value+' s';saveS();upd()});upd();
   }
   $('#go').onclick=()=>start(p);
+  if(p.kind==='power')[['#pR','powRounds'],['#pB','powBreaths']].forEach(([id,k])=>$(id).onclick=e=>{const b=e.target.closest('button');if(!b)return;S[k]=+b.dataset.v;saveS();$(id).querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b))});
   if(p.kind==='hold')[['#hR','holdRounds'],['#hP','holdRest']].forEach(([id,k])=>$(id).onclick=e=>{const b=e.target.closest('button');if(!b)return;S[k]=+b.dataset.v;saveS();$(id).querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b))});
   if(p.kind==='imt')$('#lvl').oninput=e=>{S.imtLevel=+e.target.value;$('#lvlV').textContent='Nivå '+dec(S.imtLevel);saveS()};
   show('setup');
@@ -435,15 +458,15 @@ function build(p,mins){
   let ph,step=0;
   if(p.kind==='run'){const [a,b]=(p.pattern||S.pattern).split(':').map(Number);step=60/S.cadence;ph=[['in',a*step,a],['ut',b*step,b]]}
   else if(p.kind==='custom'){const c=S.custom;ph=[['in',c.in],['hin',c.hin],['ut',c.ut],['hut',c.hut]].filter(x=>x[1]>0)}
-  else ph=p.phases;
-  const secs=p.seq||[[ph,p.cycles||Math.max(1,Math.round(mins*60/ph.reduce((a,x)=>a+x[1],0)))]];
+  else ph=p.phases||null;
+  const secs=p.kind==='reso'?resoSeq():p.seq||[[ph,p.cycles||Math.max(1,Math.round(mins*60/ph.reduce((a,x)=>a+x[1],0)))]];
   const phases=[],events=[];let t=0,lvl=0;
-  for(const [sp,n] of secs)for(let i=0;i<n;i++)sp.forEach(([type,dur,x],j)=>{
+  for(const [sp,n] of secs)for(let i=0;i<n;i++)sp.forEach(([type,dur,x,blk],j)=>{
     const next=sp[(j+1)%sp.length][0];let to=lvl;
     if(type==='in')to=next==='in2'?.78:1;if(type==='in2')to=1;if(type==='ut')to=0;
-    phases.push({type,t0:t,t1:t+dur,from:lvl,to,lab:typeof x==='string'?x:null});
+    phases.push({type,t0:t,t1:t+dur,from:lvl,to,lab:typeof x==='string'?x:null,blk});
     if(p.kind==='run')for(let k=0;k<x;k++)events.push({t:t+k*step,k:'click',type,acc:k===0});
-    else if(!['hin','hut','info'].includes(type))events.push({t,k:'tone',type,dur});
+    else if(!['hin','hut','info','rate'].includes(type))events.push({t,k:'tone',type,dur});
     lvl=to;t+=dur;
   });
   events.push({t:t+.15,k:'end'});
@@ -520,7 +543,7 @@ function previewAmb(type){
 }
 
 /* ---------- voice ---------- */
-const PHRASES=/*P*/["Gör dig redo", "Andas in", "Lite till", "Andas ut", "Håll", "Bra jobbat", "Andas in. Andas ut.", "Sätt i munstycket. Trettio kraftfulla andetag.", "Fem", "Tio", "Femton", "Tjugo", "Sista fem", "Hög ton, andas in på tre steg. Låg ton, andas ut på tre.", "Hög ton, andas in på tre steg. Låg ton, andas ut på två.", "Hög ton, andas in på två steg. Låg ton, andas ut på två.", "Hög ton, andas in på två steg. Låg ton, andas ut på ett.", "Börja gå i lugn takt och andas lugnt genom näsan.", "Andas lugnt genom näsan", "Andas ut lugnt", "Håll för näsan och gå", "Andas", "Andas lugnt. Bra jobbat.", "Sitt eller stå rakt. Lägg händerna på magen.", "Lägg händerna på revbenen och andas ut åt sidorna.", "Nu full andning. Fyll magen, revbenen och bröstet.", "Armarna över huvudet. Luta dig åt vänster.", "Byt sida och luta dig åt höger.", "Armarna ner. Andas lugnt.", "In i magen", "Långsamt ut", "Vidga revbenen", "Fyll hela vägen", "Töm helt", "Andas in i höger sida", "Ut och luta mer", "Andas in i vänster sida"]/*P*/;
+const PHRASES=/*P*/["Gör dig redo", "Andas in", "Lite till", "Andas ut", "Håll", "Bra jobbat", "Andas in. Andas ut.", "Sätt i munstycket. Trettio kraftfulla andetag.", "Fem", "Tio", "Femton", "Tjugo", "Sista fem", "Hög ton, andas in på tre steg. Låg ton, andas ut på tre.", "Hög ton, andas in på tre steg. Låg ton, andas ut på två.", "Hög ton, andas in på två steg. Låg ton, andas ut på två.", "Hög ton, andas in på två steg. Låg ton, andas ut på ett.", "Börja gå i lugn takt och andas lugnt genom näsan.", "Andas lugnt genom näsan", "Andas ut lugnt", "Håll för näsan och gå", "Andas", "Andas lugnt. Bra jobbat.", "Sitt eller stå rakt. Lägg händerna på magen.", "Lägg händerna på revbenen och andas ut åt sidorna.", "Nu full andning. Fyll magen, revbenen och bröstet.", "Armarna över huvudet. Luta dig åt vänster.", "Byt sida och luta dig åt höger.", "Armarna ner. Andas lugnt.", "In i magen", "Långsamt ut", "Vidga revbenen", "Fyll hela vägen", "Töm helt", "Andas in i höger sida", "Ut och luta mer", "Andas in i vänster sida", "Djupa andetag in, släpp ut.", "Andas ut och håll", "Andas in djupt och håll", "Släpp", "Trettio", "Sitt bekvämt. Du testar fem takter i två minuter var.", "Hur kändes takten? Tryck ett till fem.", "In genom näsan", "Nynna mmm", "Snabba, kraftfulla andetag genom näsan.", "Lugnt in", "Lugnt ut", "Nu: 6,5 andetag per minut", "Nu: 6 andetag per minut", "Nu: 5,5 andetag per minut", "Nu: 5 andetag per minut", "Nu: 4,5 andetag per minut"]/*P*/;
 let PACKS=[],VP={id:'system',buf:{}},VSRC=null,VCTX=null;
 const phash=t=>{let x=0x811c9dc5;for(const b of new TextEncoder().encode(t)){x^=b;x=Math.imul(x,0x01000193)>>>0}return x.toString(16).padStart(8,'0')};
 async function loadPack(c){
@@ -552,12 +575,13 @@ let R=null,lock=null;
 const PREROLL=3;
 async function start(p){
   if(p.kind==='hold')return startHold(p);
+  if(p.kind==='power')return startPower(p);
   const mins=curMins||S.mins[p.id]||p.def;
   const tl=build(p,mins);
   try{ctx=new (window.AudioContext||window.webkitAudioContext)();await ctx.resume()}catch(e){ctx=null}
   if(ctx){master=ctx.createGain();master.gain.value=S.vol;master.connect(ctx.destination)}
   const now=ctx?ctx.currentTime:performance.now()/1000;
-  R={p,...tl,start:now+PREROLL,ev:0,ph:-1,paused:false,pauseAt:0,done:false,deep:false};
+  R={p,...tl,ratings:[],start:now+PREROLL,ev:0,ph:-1,paused:false,pauseAt:0,done:false,deep:false};
   if(ctx&&S.ambient!=='av')try{R.amb=startAmb(ctx,S.ambient)}catch(e){}
   const c=CATS[p.cat].c;
   const s=$('#session');s.style.setProperty('--c',c);s.className='on'+(p.sleep?' sleep':'');
@@ -615,9 +639,11 @@ function frame(){
 function onPhase(ph,el){
   $('#sPhase').textContent=R.p.kind==='imt'?(ph.type==='in'?'Dra in!':'Släpp ut'):LABEL[ph.type];
   if(ph.lab)$('#sInfo').textContent=ph.lab;
+  $('#sRate').hidden=ph.type!=='rate';
+  if(ph.type==='rate'){R.curBlk=ph.blk;$('#sRate').querySelectorAll('button').forEach(x=>x.classList.toggle('on',R.ratings&&+x.dataset.v===R.ratings[ph.blk]))}
   const run=R.p.kind==='run';
   if(R.p.kind==='imt'){const b=Math.floor(R.ph/R.per)+1;if(S.voice!=='off'&&ph.type==='ut'&&b%5===0&&b<R.p.cycles)say(b===25?'Sista fem':{5:'Fem',10:'Tio',15:'Femton',20:'Tjugo'}[b])}
-  else if(ph.type==='info'){if(S.voice!=='off')say(ph.lab)}
+  else if(ph.type==='info'||ph.type==='rate'){if(S.voice!=='off')say(ph.type==='rate'?'Hur kändes takten? Tryck ett till fem.':ph.lab)}
   else if(!run){
     const allow=S.voice==='full'||(S.voice==='start'&&el<60);
     if(allow&&ph.t1-ph.t0>=1.4)say(ph.lab||SAY[ph.type]);
@@ -631,14 +657,15 @@ function teardown(){
   if(lock){lock.release().catch(()=>{});lock=null}
   const c=ctx;ctx=null;if(c&&R.amb)try{R.amb.g.gain.cancelScheduledValues(c.currentTime);R.amb.g.gain.setTargetAtTime(0,c.currentTime,.5)}catch(e){}
   if(c){VCTX=c;setTimeout(()=>{c.close().catch(()=>{});if(VCTX===c)VCTX=null},2600)}
-  $('#session').className='';$('#sRelease').hidden=true;document.body.classList.remove('insession');
+  $('#session').className='';$('#sRelease').hidden=true;$('#sRate').hidden=true;document.body.classList.remove('insession');
 }
 function finish(full){
   const el=Math.min(R.total,Math.max(0,clock()-R.start));
   const p=R.p,mins=Math.round(el/60*10)/10;
   if(full&&ctx&&!S.sound){}
   teardown();
-  if(el>=30){LOG.push(Object.assign({t:Date.now(),id:p.id,cat:p.cat,sec:Math.round(el)},p.kind==='imt'?{lvl:S.imtLevel}:{}));saveLog()}
+  if(el>=30){LOG.push(Object.assign({t:Date.now(),id:p.id,cat:p.cat,sec:Math.round(el)},p.kind==='imt'?{lvl:S.imtLevel}:{},p.kind==='reso'?{ratings:R.ratings.slice()}:{}));saveLog()}
+  if(p.kind==='reso'){resoDone(p,R.ratings.slice(),full);return}
   if(full&&S.voice!=='off'&&!p.sleep)setTimeout(()=>say('Bra jobbat'),300);
   vib([80,80,80]);
   const n=streak();
@@ -850,7 +877,9 @@ function holdTick(){
 }
 function release(){
   if(!R||!R.hold||R.done||R.state!=='hold'||R.paused)return;
-  R.holds.push(Math.round(clock()-R.t0));R.round++;
+  R.holds.push(Math.round(clock()-R.t0));
+  if(R.power){powerState('rec');return}
+  R.round++;
   if(R.round>=R.rounds){holdFinish(true);return}
   holdState('rest');
 }
@@ -889,10 +918,104 @@ function holdFinish(full){
   show('done');
 }
 function holdStats(){
-  const l=LOG.filter(x=>x.holds&&x.holds.length);if(!l.length)return '';
-  const bests=l.slice(-6).map(x=>Math.max(...x.holds)),rec=Math.max(...l.flatMap(x=>x.holds));
-  return `<div class="card" style="--c:var(--lop)"><h3>Gå och håll andan</h3><p class="note">Rekord ${rec} s · bästa håll de senaste passen: ${bests.join(' → ')} s · ${l.length} pass totalt.</p></div>`;
+  return PROGRAMS.filter(p=>p.kind==='hold'||p.kind==='power').map(p=>{
+    const l=LOG.filter(x=>x.id===p.id&&x.holds&&x.holds.length);if(!l.length)return '';
+    const bests=l.slice(-6).map(x=>Math.max(...x.holds)),rec=Math.max(...l.flatMap(x=>x.holds));
+    return `<div class="card" style="--c:${CATS[p.cat].c}"><h3>${p.name}</h3><p class="note">Rekord ${rec} s · bästa håll de senaste passen: ${bests.join(' → ')} s · ${l.length} pass totalt.</p></div>`}).join('');
 }
+/* ---------- kraftandning ---------- */
+const PCYC=3,PIN=1.6,PREC=17.5,PCAP=180;
+async function startPower(p){
+  try{ctx=new (window.AudioContext||window.webkitAudioContext)();await ctx.resume()}catch(e){ctx=null}
+  if(ctx){master=ctx.createGain();master.gain.value=S.vol;master.connect(ctx.destination)}
+  R={p,hold:true,power:true,rounds:S.powRounds,n:S.powBreaths,round:0,state:'prep',t0:clock(),start:clock(),holds:[],paused:false,done:false,said:0};
+  if(ctx&&S.ambient!=='av')try{R.amb=startAmb(ctx,S.ambient)}catch(e){}
+  const s=$('#session');s.style.setProperty('--c',CATS[p.cat].c);s.className='on';
+  $('#sName').textContent=p.name;$('#sPause').textContent='Paus';$('#sSound').textContent=S.sound?'Toner på':'Toner av';$('#sInfo').textContent='';
+  document.body.classList.add('insession');
+  try{lock=await navigator.wakeLock.request('screen')}catch(e){lock=null}
+  if(ctx)await Promise.race([loadPack(ctx),new Promise(r=>setTimeout(r,2500))]);
+  if(S.voice!=='off')say('Gör dig redo');
+  R.timer=setInterval(powerTick,100);requestAnimationFrame(powerFrame);
+}
+function powerState(s){
+  R.state=s;R.t0=clock();R.said=0;
+  const v=S.voice!=='off',snd=ctx&&S.sound;
+  $('#sRelease').hidden=s!=='hold';
+  if(s==='breaths'){
+    $('#sInfo').textContent='Djupt in genom näsan eller munnen, släpp ut utan att pressa.';
+    if(v)say('Djupa andetag in, släpp ut.');
+    if(snd){const t=ctx.currentTime+.05;for(let i=0;i<R.n;i++){tone(t+i*PCYC,PIN,'in',.7);tone(t+i*PCYC+PIN,PCYC-PIN,'ut',.7)}}
+  }
+  if(s==='ut'){$('#sInfo').textContent='Andas ut lugnt och håll andan med tomma lungor.';if(v)say('Andas ut och håll');if(snd)tone(ctx.currentTime+.02,2.5,'ut',1);vib(40)}
+  if(s==='hold'){$('#sInfo').textContent='Slappna av. Tryck på cirkeln när kroppen vill andas.';vib([80])}
+  if(s==='rec'){$('#sInfo').textContent='Fyll lungorna och håll i 15 sekunder.';if(v)say('Andas in djupt och håll');if(snd)tone(ctx.currentTime+.02,2.5,'in',1);vib([30,60,30])}
+}
+function powerTick(){
+  if(!R||!R.power||R.done||R.paused)return;
+  const e=clock()-R.t0;
+  if(R.state==='prep'&&e>=3)powerState('breaths');
+  else if(R.state==='breaths'){
+    const b=Math.floor(e/PCYC)+1;
+    if(S.voice!=='off'&&b>R.said&&b<=R.n){R.said=b;const w={10:'Tio',20:'Tjugo',30:'Trettio'};if(b===R.n-4)say('Sista fem');else if(w[b]&&b<R.n-4)say(w[b])}
+    if(e>=R.n*PCYC)powerState('ut');
+  }
+  else if(R.state==='ut'&&e>=2.5)powerState('hold');
+  else if(R.state==='hold'&&e>=PCAP){if(S.voice!=='off')say('Andas');release()}
+  else if(R.state==='rec'&&e>=PREC){
+    R.round++;if(S.voice!=='off')say('Släpp');
+    if(R.round>=R.rounds){holdFinish(true);return}
+    powerState('breaths');
+  }
+}
+function powerFrame(){
+  if(!R||!R.power||R.done)return;
+  if(R.paused){requestAnimationFrame(powerFrame);return}
+  const e=clock()-R.t0;let lvl=0,ph,sub='';
+  if(R.state==='prep'){ph='Gör dig redo';sub=Math.ceil(3-e)}
+  else if(R.state==='breaths'){const x=e%PCYC;lvl=x<PIN?ease(x/PIN):1-ease((x-PIN)/(PCYC-PIN));ph=x<PIN?'In':'Ut';sub=Math.min(R.n,Math.floor(e/PCYC)+1)+' / '+R.n}
+  else if(R.state==='ut'){lvl=1-ease(Math.min(1,e/2.5));ph='Andas ut'}
+  else if(R.state==='hold'){lvl=.2;ph=Math.floor(e)+' s';sub='Tryck = andas'}
+  else{lvl=e<2.5?ease(e/2.5):1;ph=e<2.5?'Andas in':'Håll';sub=Math.ceil(PREC-e)}
+  $('#ball').style.transform=`scale(${.5+.45*lvl})`;
+  $('#sPhase').textContent=ph;$('#sSub').textContent=sub;
+  $('#sBar').style.width=(100*R.round/R.rounds)+'%';
+  $('#sEl').textContent=`Runda ${Math.min(R.round+1,R.rounds)} av ${R.rounds}`;
+  $('#sLeft').textContent=R.holds.length?'Bäst idag: '+Math.max(...R.holds)+' s':'';
+  if(R.amb)ambTick(R.amb,lvl,0,false);
+  requestAnimationFrame(powerFrame);
+}
+
+/* ---------- resonanstakt ---------- */
+const RESO_RATES=[6.5,6,5.5,5,4.5];
+function resoSeq(){
+  const seq=[[[['info',8,'Sitt bekvämt. Du testar fem takter i två minuter var.']],1]];
+  RESO_RATES.forEach((r,i)=>{const h=30/r;seq.push([[['info',5,`Nu: ${dec(r)} andetag per minut`]],1],[[['in',h],['ut',h]],Math.round(2*r)],[[['rate',10,'Hur lugn och bekväm kändes takten? Tryck 1–5.',i]],1])});
+  return seq;
+}
+function applyReso(){
+  const p=byId('resonans'),r=S.reso||5.5,h=Math.round(300/r)/10;
+  p.name='Resonans '+dec(r);p.phases=[['in',30/r],['ut',30/r]];
+  p.short=`${dec(h)} s in · ${dec(h)} s ut${S.reso?' · din takt':''}`;
+}
+function resoDone(p,ratings,full){
+  const best=()=>{let b=null;RESO_RATES.forEach((r,i)=>{const v=ratings[i]||0;if(v&&(!b||v>b.v||(v===b.v&&Math.abs(r-5.5)<Math.abs(b.r-5.5))))b={r,v}});return b};
+  const c=CATS[p.cat].c;
+  const draw=()=>{const b=best();
+    $('#v-done').innerHTML=`<div class="done" style="--c:${c}"><h2>${full?'Testet är klart':'Testet avbröts'}</h2>
+      <p class="note">Ändra betygen om du vill. Takten med högst betyg blir din resonanstakt.</p>
+      <div class="cats" style="text-align:left">${RESO_RATES.map((r,i)=>`<div class="row"><b>${dec(r)} /min</b><div class="chips" data-i="${i}">${[1,2,3,4,5].map(v=>`<button data-v="${v}" class="${ratings[i]===v?'on':''}">${v}</button>`).join('')}</div></div>`).join('')}</div>
+      ${b?`<button class="btn" id="useReso">Använd ${dec(b.r)} andetag per minut</button>`:'<p class="note">Sätt minst ett betyg för att välja takt.</p>'}
+      <p class="note" id="resoMsg">${S.reso?`Nuvarande takt: ${dec(S.reso)} andetag per minut.`:''}</p>
+      <button class="btn ghost" id="doneHome">Till passen</button></div>`;
+    $('#v-done').querySelectorAll('.chips').forEach(g=>g.onclick=e=>{const bt=e.target.closest('button');if(!bt)return;ratings[+g.dataset.i]=+bt.dataset.v;draw()});
+    if($('#useReso'))$('#useReso').onclick=()=>{S.reso=best().r;saveS();applyReso();$('#resoMsg').textContent=`Klart! Resonans-passet andas nu i ${dec(S.reso)} andetag per minut.`};
+    $('#doneHome').onclick=()=>show('home');
+  };
+  draw();show('done');
+}
+$('#sRate').onclick=e=>{const b=e.target.closest('button');if(!b||!R||R.done)return;R.ratings[R.curBlk]=+b.dataset.v;$('#sRate').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b))};
+
 $('#sRelease').onclick=e=>{e.stopPropagation();release()};
 document.querySelector('#session .stage').addEventListener('click',()=>release());
 
@@ -924,6 +1047,8 @@ const EVID=[
  ['lop','Steg och andning i takt','Svagt–måttligt','Löpare kopplar ofta andning till steg och mönstret skiftar med farten. Kan minska andningsarbetet och hjälpa att hålla tempot.','https://www.ncbi.nlm.nih.gov/pmc/articles/PMC3741319/'],
  ['lop','VO2max','Svagt stöd','Andning höjer inte VO2max direkt – det gör träningen. Näsandning och andningsuppehåll förlänger andhållningstiden men har inte visat högre VO2max.','https://www.mdpi.com/2075-4663/13/2/31'],
  ['lop','Hålla andan under gång eller löpning','Svagt stöd',"Andas ut och håll andan medan du rör dig (hypoventilation vid låg lungvolym). Ger låg syrehalt och mycket koldioxid utan höghöjdsläger. Har gett bättre upprepade spurter i flera studier, men inte bättre uthållighet. Mjälten drar ihop sig och släpper ut fler röda blodkroppar, men effekten är kortvarig.",'https://pubmed.ncbi.nlm.nih.gov/18160351/'],
+ ['hrv','Humming','Mekanismen väl visad','Att nynna på utandningen gav 15 gånger högre kväveoxid i näsan eftersom bihålorna ventileras (Karolinska). Den långa utandningen lugnar som annan långsam andning.','https://pubmed.ncbi.nlm.nih.gov/12119224/'],
+ ['akt','Kraftandning (Wim Hof-stil)','Svagt stöd för prestation','Ger kraftigt adrenalinpåslag och påverkar immunsvaret, men ett pass före spurter gav ingen förbättring hos löpare. Risk att svimma – aldrig i vatten eller stående.','https://pmc.ncbi.nlm.nih.gov/articles/PMC8424088'],
  ['aterh','Återhämtning','Måttligt stöd','6 andetag/min direkt efter hård träning ger snabbare pulsåterhämtning, och var bättre än boxandning efter intervaller.','https://pmc.ncbi.nlm.nih.gov/articles/PMC12622787'],
  ['somn','Sömn','Måttligt stöd, små studier','15–20 minuter långsam andning före sömn: kortare insomningstid, färre uppvaknanden och högre vagal aktivitet under natten.','https://pubmed.ncbi.nlm.nih.gov/32366866/']
 ];
@@ -948,7 +1073,7 @@ $('#clearData').onclick=()=>{
 };
 document.querySelector('nav [data-v=about]').addEventListener('click',renderAbout);
 
-renderHome();renderAbout();
+applyReso();renderHome();renderAbout();
 if('serviceWorker' in navigator&&location.protocol!=='file:'){navigator.serviceWorker.register('sw.js').catch(()=>{})}
 }
 </script>
