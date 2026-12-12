@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Andas</title>
-<meta name="claude:search" content="Andas är en app för andningsövningar (breathwork) för löpare och idrottare. Man väljer ett pass för HRV, löpning, återhämtning eller sömn och följer en cirkel som växer och krymper, med ljud, svensk röst och vibration. Liknar appar för guidad andning och resonansandning, med statistik över pass och dagar i rad.">
+<meta name="claude:search" content="Andas är en app för andningsövningar (breathwork) för löpare och idrottare. Man väljer ett pass för HRV, löpning, återhämtning eller sömn och följer en cirkel som växer och krymper, med ljud, svensk röst och vibration. Den har andningsmuskelträning, en morgonkoll för HRV och vilopuls med trafikljus, fyraveckorsprogram och statistik.">
 <meta name="theme-color" content="#0e1a22">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -39,7 +39,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .hero small{position:relative;opacity:.75;font-size:14px}
 .hero h2{position:relative;font-size:30px;margin:4px 0 6px}
 .hero p{position:relative;margin:0 0 14px;opacity:.85;max-width:30ch}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 22px;border-radius:99px;background:var(--coral);color:#1a0d08;font-weight:700;font-size:17px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 22px;border-radius:99px;background:var(--coral);color:#1a0d08;font-weight:700;font-size:17px;white-space:nowrap}
 .btn.ghost{background:transparent;border:1.5px solid var(--line);color:var(--ink)}
 .hero .btn{position:relative;justify-self:start}
 section.cat{margin-bottom:26px}
@@ -58,7 +58,7 @@ nav button.on{color:var(--ink);background:var(--card)}
 body.insession nav{display:none}
 /* setup */
 .back{min-height:44px;padding:0 6px;font-weight:600;color:var(--mute)}
-.setup h2{font-size:36px;margin:6px 0 8px}
+.setup h2{font-size:clamp(28px,8vw,36px);margin:6px 0 8px;hyphens:auto;-webkit-hyphens:auto;overflow-wrap:break-word}
 .tag{display:block;margin-top:6px;font-size:14px;font-weight:600;color:var(--c)}
 .why{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--c);border-radius:14px;padding:12px 14px;margin:16px 0;font-size:15px}
 .why b{display:block;margin-bottom:2px}
@@ -76,7 +76,7 @@ input[type=range]{width:100%;height:44px;accent-color:var(--coral)}
 .sw{position:relative;width:52px;height:30px;border-radius:99px;background:var(--line);transition:background .2s}
 .sw::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .2s}
 .sw.on{background:var(--sea)}.sw.on::after{transform:translateX(22px)}
-.startbar{position:sticky;bottom:calc(12px + env(safe-area-inset-bottom));margin-top:22px}
+.startbar{position:sticky;bottom:calc(78px + env(safe-area-inset-bottom));margin-top:22px}
 .startbar .btn{width:100%;min-height:56px;font-size:19px}
 .note{font-size:14px;color:var(--mute)}
 /* session */
@@ -134,6 +134,28 @@ h3.sec{font-size:20px;margin-top:8px}
 .ev p{margin:8px 0 0;font-size:15px}
 .ev a{color:var(--sea)}
 .warn{border:1.5px solid var(--coral);border-radius:16px;padding:14px;margin:16px 0;font-size:15px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px;margin-bottom:16px}
+.card h3{font-size:20px;margin-bottom:6px}
+.status{border-radius:20px;padding:18px;margin-bottom:12px;color:#0e1a22}
+.status.g{background:#86e0a4}.status.y{background:#ffd166}.status.r{background:#ff9580}
+.status h3{font-size:26px;margin-bottom:4px}.status p{margin:0 0 12px}
+.status .btn{background:#0e1a22;color:#fff}
+.status .btn.ghost{background:transparent;color:#0e1a22;border-color:#0e1a2266}
+.inp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
+.inp label{display:grid;gap:4px;font-weight:600;font-size:15px}
+.inp input{font:inherit;font-size:20px;padding:10px 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
+.trend{position:relative;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;align-items:end;height:130px;margin:10px 0 4px}
+.trend i{display:block;background:var(--hrv);border-radius:6px 6px 2px 2px;min-height:2px}
+.trend i.lo{background:var(--coral)}
+.trend .base{position:absolute;left:0;right:0;border-top:2px dashed var(--ink);opacity:.45}
+.todo{display:grid;gap:8px;margin-top:10px}
+.todo button{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:52px;padding:0 14px;border-radius:14px;background:var(--bg);border:1px solid var(--line);font-weight:600;text-align:left;width:100%}
+.todo em{font-style:normal;color:var(--mute);font-size:14px;white-space:nowrap}
+.todo button.ok{opacity:.55}.todo button.ok span::before{content:"✓ "}
+.pbar{height:8px;border-radius:9px;background:var(--line);overflow:hidden;margin:8px 0}.pbar i{display:block;height:100%;background:var(--c,var(--coral))}
+.weeks{display:grid;gap:8px;margin:16px 0}
+.wk{padding:12px 14px;border-radius:14px;background:var(--card);border:1px solid var(--line);font-size:15px}
+.card .row h3{margin:0}
 @media (prefers-reduced-motion:reduce){.hero .orb,.hero .orb2{animation:none}}
 </style>
 </head>
@@ -145,12 +167,20 @@ h3.sec{font-size:20px;margin-top:8px}
   <div class="hero" id="hero"><div class="orb2"></div><div class="orb"></div>
     <small id="heroWhen">Förslag just nu</small><h2 id="heroName">Resonans 5,5</h2><p id="heroDesc"></p>
     <button class="btn" id="heroGo">Starta</button></div>
+  <div id="homeExtra"></div>
   <div id="cats"></div>
 </div>
 
 <div class="view setup" id="v-setup"></div>
 
 <div class="view" id="v-done"></div>
+
+<div class="view" id="v-today">
+  <div class="top"><h1>Idag</h1><span class="chip" id="todayDate"></span></div>
+  <div id="todayBody"></div>
+</div>
+
+<div class="view setup" id="v-plan"></div>
 
 <div class="view" id="v-stats">
   <div class="top"><h1>Statistik</h1></div>
@@ -180,6 +210,7 @@ h3.sec{font-size:20px;margin-top:8px}
 
 <nav id="nav">
   <button class="on" data-v="home">Pass</button>
+  <button data-v="today">Idag</button>
   <button data-v="stats">Statistik</button>
   <button data-v="about">Om</button>
 </nav>
@@ -223,6 +254,9 @@ const PROGRAMS=[
   desc:'Boxandning för fokus före tävling, prov eller ett viktigt möte. Inte efter hårda pass.',
   why:'Jämn rytm ger fokus. Efter intervallpass är däremot lugn 6/min-andning bättre för återhämtningen.'},
 
+ {id:'imt',cat:'lop',name:'Andningsmuskelträning',short:'30 andetag mot motstånd',kind:'imt',cycles:30,mins:[],def:3,phases:[['in',1.5],['ut',3.5]],
+  desc:'Använd din andningstränare (t.ex. POWERbreathe). Dra in luften snabbt och kraftfullt på hög ton, andas ut lugnt och passivt på låg ton. 30 andetag, morgon och kväll.',
+  why:'Inandningsmuskelträning i 6 veckor eller mer gav bättre tidslopp, bättre uthållighet och mindre andfåddhet i flera metaanalyser. Motståndet ska kännas tungt de sista 5–10 andetagen, ungefär 50 % av din maxkraft.'},
  {id:'fore',cat:'lop',name:'Före löpning',short:'3 s in · 2 s ut',mins:[2,3,5],def:3,phases:[['in',3],['ut',2]],
   desc:'Kort uppvärmning för andningen innan du springer. Fyll lungorna helt genom näsan, släpp ut kort och avslappnat.',
   why:'Att väcka andningsmusklerna före start har stöd i studier på uppvärmning av andningsmusklerna, som gav bättre 3200‑meterstider hos löpare.'},
@@ -261,13 +295,14 @@ const byId=id=>PROGRAMS.find(p=>p.id===id);
 
 const PATTERNS=[['3:3','Lätt'],['3:2','Lugnt'],['2:2','Medel'],['2:1','Hårt']];
 
-let S=Object.assign({sound:true,voice:'start',vib:true,vol:0.7,cadence:170,pattern:'3:2',custom:{in:4,hin:0,ut:6,hut:0},mins:{}},store.get('andas.settings',{}));
+let S=Object.assign({sound:true,voice:'start',vib:true,vol:0.7,cadence:170,pattern:'3:2',custom:{in:4,hin:0,ut:6,hut:0},mins:{},imtLevel:3},store.get('andas.settings',{}));
 const saveS=()=>store.set('andas.settings',S);
 let LOG=store.get('andas.log',[]);
 const saveLog=()=>store.set('andas.log',LOG);
 
 const fmt=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 const dayKey=d=>{d=new Date(d);return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
+const dec=x=>String(x).replace('.',',');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 /* ---------- views ---------- */
@@ -277,6 +312,7 @@ function show(v){
   document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id==='v-'+v));
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
   if(v==='stats')renderStats();
+  if(v==='today')renderToday();
   if(v==='home')renderHome();
   scrollTo(0,0);
 }
@@ -297,9 +333,14 @@ function streak(){
   return n;
 }
 function renderHome(){
-  const [when,id]=suggestion(),p=byId(id);
-  $('#heroWhen').textContent=when;$('#heroName').textContent=p.name;$('#heroDesc').textContent=p.short+' · '+(S.mins[p.id]||p.def)+' min';
-  $('#heroGo').onclick=()=>openSetup(p.id);
+  let [when,id]=suggestion(),m=0;
+  const pt=planToday(),next=pt&&pt.items.find(x=>!x.done),rd=readiness();
+  if(next){when='Dagens pass i '+pt.plan.name;id=next.id;m=next.m}
+  else if(rd){when=rd.title;id=rd.sugg}
+  const p=byId(id);
+  $('#heroWhen').textContent=when;$('#heroName').textContent=p.name;$('#heroDesc').textContent=p.short+(p.kind==='imt'?'':' · '+(m||S.mins[p.id]||p.def)+' min');
+  $('#heroGo').onclick=()=>openSetup(p.id,m);
+  renderHomeExtra();
   const n=streak();$('#streakChip').textContent=n+(n===1?' dag':' dagar')+' i rad';
   $('#cats').innerHTML=Object.entries(CATS).map(([k,c])=>`<section class="cat" style="--c:${c.c}"><h3><i></i>${c.name}</h3><div class="list">`+
     PROGRAMS.filter(p=>p.cat===k).map(p=>`<button class="prog" data-id="${p.id}"><div class="dot">${p.kind==='run'?'♪':(S.mins[p.id]||p.def)+'′'}</div><div><b>${p.name}</b><span>${p.short}</span></div><em>›</em></button>`).join('')+
@@ -308,7 +349,8 @@ function renderHome(){
 $('#cats').addEventListener('click',e=>{const b=e.target.closest('.prog');if(b)openSetup(b.dataset.id)});
 
 /* ---------- setup ---------- */
-let cur=null;
+let cur=null,curMins=0;
+const RPE={latt:'Lätt',lagom:'Lagom',tungt:'Tungt'};
 function sw(on){return `<span class="sw ${on?'on':''}"></span>`}
 function togglesHTML(){
   return `<button class="tog" data-t="sound">Ljud ${sw(S.sound)}</button>
@@ -319,9 +361,9 @@ function bindToggles(root){
   root.querySelectorAll('button.tog').forEach(b=>b.onclick=()=>{const k=b.dataset.t;S[k]=!S[k];saveS();b.querySelector('.sw').classList.toggle('on',S[k])});
   const sel=root.querySelector('select');sel.value=S.voice;sel.onchange=()=>{S.voice=sel.value;saveS()};
 }
-function openSetup(id){
+function openSetup(id,fm){
   const p=byId(id);cur=p;const c=CATS[p.cat];
-  const m=S.mins[p.id]||p.def;
+  const m=curMins=fm||S.mins[p.id]||p.def;const ml=p.mins.includes(m)?p.mins:[...p.mins,m].sort((a,b)=>a-b);
   let extra='';
   if(p.kind==='run'){
     const pat=p.pattern||S.pattern;
@@ -332,18 +374,22 @@ function openSetup(id){
     const L={in:'Andas in',hin:'Håll efter in',ut:'Andas ut',hut:'Håll efter ut'};
     extra=`<div class="field">`+Object.keys(L).map(k=>`<div class="row"><label for="c-${k}">${L[k]}</label><b id="cv-${k}">${S.custom[k]} s</b></div><input type="range" id="c-${k}" data-k="${k}" min="${k==='in'||k==='ut'?1:0}" max="12" step="0.5" value="${S.custom[k]}">`).join('')+`<p class="note" id="bpm"></p></div>`;
   }
+  if(p.kind==='imt'){
+    const last=[...LOG].reverse().find(l=>l.id==='imt'&&l.lvl!=null);
+    extra=`<div class="field"><div class="row"><label for="lvl">Motståndsnivå</label><b id="lvlV">Nivå ${dec(S.imtLevel)}</b></div><input type="range" id="lvl" min="0" max="10" step="0.5" value="${S.imtLevel}"><p class="note">${last?`Förra passet: nivå ${dec(last.lvl)}${last.rpe?', kändes '+RPE[last.rpe].toLowerCase():''}.`:'Börja lågt. De sista 5–10 andetagen ska kännas tunga men gå att genomföra.'} ${imtWeek()} av 14 pass de senaste 7 dagarna.</p></div>`;
+  }
   $('#v-setup').style.setProperty('--c',c.c);
   $('#v-setup').innerHTML=`<button class="back" id="back">‹ Tillbaka</button>
    <span class="tag" style="--c:${c.c}">${c.name}</span><h2>${p.name}</h2><p>${p.desc}</p>
    <div class="why"><b>Varför</b>${p.why}</div>
-   <div class="field"><span class="lbl">Längd</span><div class="chips" id="mins">${p.mins.map(x=>`<button data-v="${x}" class="${x===m?'on':''}">${x} min</button>`).join('')}</div></div>
+   ${p.kind==='imt'?'':`<div class="field"><span class="lbl">Längd</span><div class="chips" id="mins">${ml.map(x=>`<button data-v="${x}" class="${x===m?'on':''}">${x} min</button>`).join('')}</div></div>`}
    ${extra}
    <div class="field"><span class="lbl">Guidning</span><div class="toggles">${togglesHTML()}</div></div>
-   <div class="startbar"><button class="btn" id="go">Starta ${p.name}</button></div>`;
+   <div class="startbar"><button class="btn" id="go">Starta passet</button></div>`;
   const v=$('#v-setup');
   bindToggles(v);
   $('#back').onclick=()=>show('home');
-  $('#mins').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.mins[p.id]=+b.dataset.v;saveS();$('#mins').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b))};
+  if($('#mins'))$('#mins').onclick=e=>{const b=e.target.closest('button');if(!b)return;curMins=S.mins[p.id]=+b.dataset.v;saveS();$('#mins').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b))};
   if(p.kind==='run'){
     $('#cad').oninput=e=>{S.cadence=+e.target.value;$('#cadV').textContent=S.cadence+' steg/min';saveS()};
     $('#pat').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(p.pattern)p.pattern=b.dataset.v;else S.pattern=b.dataset.v;saveS();$('#pat').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b))};
@@ -353,6 +399,7 @@ function openSetup(id){
     v.querySelectorAll('input[data-k]').forEach(i=>i.oninput=()=>{S.custom[i.dataset.k]=+i.value;$('#cv-'+i.dataset.k).textContent=i.value+' s';saveS();upd()});upd();
   }
   $('#go').onclick=()=>start(p);
+  if(p.kind==='imt')$('#lvl').oninput=e=>{S.imtLevel=+e.target.value;$('#lvlV').textContent='Nivå '+dec(S.imtLevel);saveS()};
   show('setup');
 }
 
@@ -363,7 +410,7 @@ function build(p,mins){
   else if(p.kind==='custom'){const c=S.custom;ph=[['in',c.in],['hin',c.hin],['ut',c.ut],['hut',c.hut]].filter(x=>x[1]>0)}
   else ph=p.phases;
   const cyc=ph.reduce((a,x)=>a+x[1],0);
-  const n=Math.max(1,Math.round(mins*60/cyc));
+  const n=p.cycles||Math.max(1,Math.round(mins*60/cyc));
   const phases=[],events=[];let t=0,lvl=0;
   for(let i=0;i<n;i++)ph.forEach(([type,dur,steps],j)=>{
     const next=ph[(j+1)%ph.length][0];let to=lvl;
@@ -374,7 +421,7 @@ function build(p,mins){
     lvl=to;t+=dur;
   });
   events.push({t:t+.15,k:'end'});
-  return{phases,events,total:t};
+  return{phases,events,total:t,per:ph.length};
 }
 
 /* ---------- audio ---------- */
@@ -421,7 +468,7 @@ const vib=p=>{if(S.vib&&navigator.vibrate)try{navigator.vibrate(p)}catch(e){}};
 let R=null,lock=null;
 const PREROLL=3;
 async function start(p){
-  const mins=S.mins[p.id]||p.def;
+  const mins=curMins||S.mins[p.id]||p.def;
   const tl=build(p,mins);
   try{ctx=new (window.AudioContext||window.webkitAudioContext)();await ctx.resume()}catch(e){ctx=null}
   if(ctx){master=ctx.createGain();master.gain.value=S.vol;master.connect(ctx.destination)}
@@ -434,7 +481,7 @@ async function start(p){
   try{lock=await navigator.wakeLock.request('screen')}catch(e){lock=null}
   if(S.voice!=='off'){
     if(p.kind==='run'){const [a,b]=(p.pattern||S.pattern).split(':');say(`Hög ton, andas in på ${a} steg. Låg ton, andas ut på ${b}.`)}
-    else say('Gör dig redo');
+    else say(p.kind==='imt'?'Sätt i munstycket. Trettio kraftfulla andetag.':'Gör dig redo');
   }
   R.timer=setInterval(schedule,50);schedule();
   requestAnimationFrame(frame);
@@ -471,16 +518,17 @@ function frame(){
   const x=(el-ph.t0)/(ph.t1-ph.t0),lvl=ph.from+(ph.to-ph.from)*ease(Math.min(1,x));
   ball.style.transform=`scale(${.5+.5*lvl})`;
   const left=ph.t1-el;
-  $('#sSub').textContent=R.p.kind==='run'?'':(ph.t1-ph.t0>=2?Math.ceil(left):'');
+  $('#sSub').textContent=R.p.kind==='imt'?(Math.floor(i/R.per)+1)+' / '+R.p.cycles:R.p.kind==='run'?'':(ph.t1-ph.t0>=2?Math.ceil(left):'');
   $('#sBar').style.width=(100*el/R.total)+'%';
   $('#sEl').textContent=fmt(el);$('#sLeft').textContent='−'+fmt(R.total-el);
   if(R.p.sleep&&!R.deep&&el>60){R.deep=true;$('#session').classList.add('deep')}
   requestAnimationFrame(frame);
 }
 function onPhase(ph,el){
-  $('#sPhase').textContent=LABEL[ph.type];
+  $('#sPhase').textContent=R.p.kind==='imt'?(ph.type==='in'?'Dra in!':'Släpp ut'):LABEL[ph.type];
   const run=R.p.kind==='run';
-  if(!run){
+  if(R.p.kind==='imt'){const b=Math.floor(R.ph/R.per)+1;if(S.voice!=='off'&&ph.type==='ut'&&b%5===0&&b<R.p.cycles)say(b===25?'Sista fem':String(b))}
+  else if(!run){
     const allow=S.voice==='full'||(S.voice==='start'&&el<60);
     if(allow&&ph.t1-ph.t0>=1.4)say(SAY[ph.type]);
   }
@@ -499,15 +547,21 @@ function finish(full){
   const p=R.p,mins=Math.round(el/60*10)/10;
   if(full&&ctx&&!S.sound){}
   teardown();
-  if(el>=30){LOG.push({t:Date.now(),id:p.id,cat:p.cat,sec:Math.round(el)});saveLog()}
+  if(el>=30){LOG.push(Object.assign({t:Date.now(),id:p.id,cat:p.cat,sec:Math.round(el)},p.kind==='imt'?{lvl:S.imtLevel}:{}));saveLog()}
   if(full&&S.voice!=='off'&&!p.sleep)setTimeout(()=>say('Bra jobbat'),300);
   vib([80,80,80]);
   const n=streak();
   $('#v-done').innerHTML=`<div class="done"><div class="big" style="color:${CATS[p.cat].c}">${fmt(el)}</div>
     <h2>${full?'Bra jobbat':'Passet avbröts'}</h2><p class="note">${p.name} · ${el>=30?'sparat i statistiken':'för kort för att sparas'}</p>
     <p><span class="chip">${n}${n===1?' dag':' dagar'} i rad</span></p>
-    <button class="btn" id="doneHome">Till passen</button></div>`;
-  $('#doneHome').onclick=()=>show('home');
+    ${p.kind==='imt'&&el>=30?`<div class="field"><span class="lbl">Hur tungt var det?</span><div class="chips" id="rpe" style="justify-content:center">${Object.entries(RPE).map(([k,v])=>`<button data-v="${k}">${v}</button>`).join('')}</div><p class="note" id="rpeMsg"></p></div>`:''}
+    <button class="btn" id="doneHome">${planToday()?.items.some(x=>!x.done)?'Till dagens plan':'Till passen'}</button></div>`;
+  $('#doneHome').onclick=()=>show(planToday()?.items.some(x=>!x.done)?'today':'home');
+  const rp=$('#rpe'),base=S.imtLevel;
+  if(rp)rp.onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.v;LOG[LOG.length-1].rpe=k;saveLog();
+    rp.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));
+    S.imtLevel=k==='latt'?Math.min(10,base+.5):base;saveS();
+    $('#rpeMsg').textContent=k==='latt'?`Nästa pass höjs till nivå ${dec(S.imtLevel)}.`:k==='lagom'?'Bra nivå – ligg kvar.':'Ligg kvar på samma nivå tills det känns lagom.'};
   show('done');
 }
 $('#sClose').onclick=()=>{if(R&&!R.done)finish(false)};
@@ -519,6 +573,158 @@ $('#sPause').onclick=async()=>{
 $('#sSound').onclick=()=>{S.sound=!S.sound;saveS();$('#sSound').textContent=S.sound?'Ljud på':'Ljud av';if(master)master.gain.value=S.sound?S.vol:0};
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&R&&!R.done&&!lock)navigator.wakeLock?.request('screen').then(l=>lock=l).catch(()=>{})});
 
+/* ---------- morgonkoll ---------- */
+let CHECK=store.get('andas.check',{});
+let editCheck=false;
+function vals7(key){const v=[];for(let i=1;i<=7;i++){const d=new Date();d.setDate(d.getDate()-i);const e=CHECK[dayKey(d)];if(e&&e[key])v.push(e[key])}return v}
+function stats7(key){const v=vals7(key);if(v.length<3)return null;const m=v.reduce((a,b)=>a+b,0)/v.length;const sd=Math.sqrt(v.reduce((a,b)=>a+(b-m)**2,0)/v.length);return{m,sd}}
+const band=b=>Math.max(b.sd,b.m*.07);
+function readiness(){
+  const c=CHECK[dayKey(Date.now())];if(!c)return null;
+  const b=stats7('hrv'),r=stats7('rhr'),why=[];let hrvlo=false,bad=0;
+  if(c.hrv&&b){if(c.hrv<b.m-band(b)){hrvlo=true;bad++;why.push('HRV under ditt snitt')}else if(c.hrv>b.m+band(b))why.push('HRV över ditt snitt')}
+  if(c.rhr&&r&&c.rhr>r.m+4){bad++;why.push('Vilopuls över ditt snitt')}
+  if(c.sleep&&c.sleep<=2){bad++;why.push('Dålig sömn')}
+  if(c.feel&&c.feel<=2){bad++;why.push('Låg energi')}
+  const lvl=(hrvlo&&bad>=2)||bad>=3?'r':bad>=1?'y':'g';
+  const T={g:['Grönt läge','Kroppen ser återhämtad ut. Bra dag för kvalitetspass eller intervaller.','morgon'],
+    y:['Gult läge','Något avviker. Träna gärna, men håll nere intensiteten och lyssna på kroppen.','resonans'],
+    r:['Rött läge','Flera tecken på att kroppen inte är återhämtad. Välj vila eller lugn jogg och ett längre andningspass.','vila']}[lvl];
+  let text=T[1];
+  if(c.hrv&&!b)text+=` Din HRV-baslinje byggs fortfarande – ${3-vals7('hrv').length} morgnar kvar.`;
+  return{lvl,title:T[0],text,sugg:T[2],why,sleep:c.sleep&&c.sleep<=2};
+}
+function scaleHTML(v){return [1,2,3,4,5].map(i=>`<button data-v="${i}" class="${v==i?'on':''}">${i}<small>${['Dålig','','Ok','','Toppen'][i-1]||'&nbsp;'}</small></button>`).join('')}
+function renderToday(){
+  const k=dayKey(Date.now()),c=CHECK[k],rd=readiness();
+  $('#todayDate').textContent=new Date().toLocaleDateString('sv-SE',{weekday:'long',day:'numeric',month:'long'});
+  let h='';
+  if(!c||editCheck){
+    h+=`<div class="card"><h3>Morgonkoll</h3><p class="note">Fyll i direkt efter uppvaknandet. Ta HRV och vilopuls från samma källa varje dag, till exempel klockans nattmätning. Hoppa över det du inte har.</p>
+    <div class="inp"><label>HRV (ms)<input id="fHrv" type="number" inputmode="numeric" min="5" max="300" value="${c?.hrv||''}"></label><label>Vilopuls<input id="fRhr" type="number" inputmode="numeric" min="25" max="130" value="${c?.rhr||''}"></label></div>
+    <div class="field"><span class="lbl">Sömn i natt</span><div class="chips" id="fSleep">${scaleHTML(c?.sleep)}</div></div>
+    <div class="field"><span class="lbl">Energi och känsla</span><div class="chips" id="fFeel">${scaleHTML(c?.feel)}</div></div>
+    <button class="btn" id="fSave" style="width:100%">Spara</button><p class="note" id="fMsg"></p></div>`;
+  }else{
+    h+=`<div class="status ${rd.lvl}"><h3>${rd.title}</h3><p>${rd.text}</p>${rd.why.length?`<p><b>${rd.why.join(' · ')}</b></p>`:''}
+      <div class="chips"><button class="btn" data-go="${rd.sugg}">${byId(rd.sugg).name}</button>${rd.sleep?`<button class="btn ghost" data-go="somna">Ikväll: Somna</button>`:''}</div></div>
+      <div class="row" style="margin-bottom:16px"><span class="note">HRV ${c.hrv||'–'} ms · vilopuls ${c.rhr||'–'} · sömn ${c.sleep||'–'}/5 · energi ${c.feel||'–'}/5</span><button class="back" id="fEdit">Ändra</button></div>`;
+  }
+  h+=trendHTML();
+  h+=planCardHTML()||`<div class="card"><h3>Inget program igång</h3><p class="note">Välj ett fyraveckorsprogram under Pass, så visas dagens pass här.</p><button class="btn ghost" id="toPlans">Visa programmen</button></div>`;
+  $('#todayBody').innerHTML=h;
+  const tb=$('#todayBody');
+  tb.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>openSetup(b.dataset.go));
+  bindTodo(tb);
+  if($('#toPlans'))$('#toPlans').onclick=()=>{show('home');$('#homeExtra').scrollIntoView()};
+  if($('#fEdit'))$('#fEdit').onclick=()=>{editCheck=true;renderToday()};
+  ['#fSleep','#fFeel'].forEach(id=>{const g=$(id);if(g)g.onclick=e=>{const b=e.target.closest('button');if(!b)return;const on=!b.classList.contains('on');g.querySelectorAll('button').forEach(x=>x.classList.remove('on'));b.classList.toggle('on',on)}});
+  if($('#fSave'))$('#fSave').onclick=()=>{
+    const num=id=>{const v=parseFloat($(id).value);return isFinite(v)&&v>0?Math.round(v):null};
+    const pick=id=>{const b=$(id+' .on');return b?+b.dataset.v:null};
+    const e={hrv:num('#fHrv'),rhr:num('#fRhr'),sleep:pick('#fSleep'),feel:pick('#fFeel'),t:Date.now()};
+    if(!e.hrv&&!e.rhr&&!e.sleep&&!e.feel){$('#fMsg').textContent='Fyll i minst ett värde.';return}
+    CHECK[k]=e;store.set('andas.check',CHECK);editCheck=false;renderToday();scrollTo(0,0);
+  };
+}
+function trendHTML(){
+  const days=[];for(let i=13;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);const e=CHECK[dayKey(d)];days.push(e&&e.hrv||0)}
+  const vs=days.filter(Boolean);
+  if(!vs.length)return `<div class="card"><h3>HRV-trend</h3><p class="note">Här ser du dina senaste 14 morgnar när du har loggat HRV. Efter 3 morgnar räknar appen ut ditt snitt och ger dig trafikljus varje dag.</p></div>`;
+  const last7=days.slice(-7).filter(Boolean),m=last7.reduce((a,b)=>a+b,0)/(last7.length||1);
+  const b=stats7('hrv'),r=stats7('rhr'),max=Math.max(...vs)*1.15;
+  return `<div class="card"><h3>HRV-trend, 14 dagar</h3>
+    <div class="trend">${days.map(v=>`<i class="${b&&v&&v<b.m-band(b)?'lo':''}" style="height:${v?100*v/max:0}%"></i>`).join('')}<div class="base" style="bottom:${100*m/max}%"></div></div>
+    <div class="row note"><span>för 2 veckor sedan</span><span>idag</span></div>
+    <p class="note">Streckad linje = ditt snitt de senaste 7 dagarna: ${Math.round(m)} ms${r?` · vilopuls ${Math.round(r.m)}`:''}. Röda staplar ligger tydligt under ditt snitt. Titta på trenden över veckor snarare än enskilda dagar.</p></div>`;
+}
+
+/* ---------- 4-veckorsprogram ---------- */
+const PLANS=[
+ {id:'hrv4',name:'HRV‑grund',c:'hrv',short:'Resonansandning varje dag, 5 → 20 min',
+  desc:'Fyra veckor med resonansandning varje dag. Du börjar på 5 minuter och ökar till 20. Var sjunde dag gör du ett längre vilodagspass. Gör gärna morgonkollen varje dag, så ser du hur din HRV utvecklas.',
+  day:d=>{const w=Math.floor(d/7);return d%7===6?[['vila',15]]:[['resonans',[5,10,15,20][w]]]}},
+ {id:'run4',name:'Löparens andning',c:'lop',short:'Andningsmuskelträning 2×/dag, rytm och återhämtning',
+  desc:'Andningsmuskelträning morgon och kväll varje dag (kräver en andningstränare). Löprytm på ett lugnt löppass i veckan och återhämtningsandning efter passen. Fortsätt gärna med andningsmuskelträningen till minst 6 veckor – det är då effekten brukar synas.',
+  day:d=>{const k=d%7,a=[['imt',0],['imt',0]];if(k===0||k===2||k===4)a.push(['efter',8]);if(k===1)a.push(['rytm',20]);if(k===5)a.push(['vila',10]);return a}},
+ {id:'somn4',name:'Bättre sömn',c:'somn',short:'Kvällsandning varje dag, 10 → 20 min',
+  desc:'Långsam andning i sängen varje kväll, från 10 till 20 minuter. Från vecka 2 också en kort morgonstart, eftersom en jämn dygnsrytm hjälper sömnen. Vecka 3–4 växlar du med djup nedvarvning.',
+  day:d=>{const w=Math.floor(d/7),a=[];if(w>=1)a.push(['morgon',3]);a.push([w>=2&&d%2?'djup':'somna',[10,15,20,20][w]]);return a}}
+];
+let PLAN=store.get('andas.plan',null);
+const midnight=t=>{const d=new Date(t);d.setHours(0,0,0,0);return d.getTime()};
+const dayDiff=(a,b)=>Math.round((midnight(b)-midnight(a))/864e5);
+function countOn(t){const k=dayKey(t),c={};LOG.forEach(l=>{if(dayKey(l.t)===k)c[l.id]=(c[l.id]||0)+1});return c}
+function planToday(){
+  if(!PLAN)return null;const plan=PLANS.find(x=>x.id===PLAN.id);if(!plan)return null;
+  const d=dayDiff(PLAN.start,Date.now());if(d<0)return null;
+  if(d>=28)return{plan,d,finished:true,items:[]};
+  const c=countOn(Date.now());
+  const items=plan.day(d).map(([id,m])=>{const done=(c[id]||0)>0;if(done)c[id]--;return{id,m,done}});
+  return{plan,d,items};
+}
+function planDone(plan){
+  const d=Math.min(27,dayDiff(PLAN.start,Date.now()));let n=0;
+  for(let i=0;i<=d;i++){const dt=new Date(PLAN.start);dt.setDate(dt.getDate()+i);const c=countOn(dt);if(plan.day(i).every(([id])=>{if((c[id]||0)>0){c[id]--;return true}return false}))n++}
+  return n;
+}
+function todoHTML(items){return items.map(x=>{const p=byId(x.id);return `<button data-id="${x.id}" data-m="${x.m}" class="${x.done?'ok':''}"><span>${p.name}${p.kind==='imt'?'':' · '+x.m+' min'}</span><em>${x.done?'Klart':'Starta ›'}</em></button>`}).join('')}
+function bindTodo(root){root.querySelectorAll('.todo button').forEach(b=>b.onclick=()=>openSetup(b.dataset.id,+b.dataset.m||0))}
+function planCardHTML(){
+  const pt=planToday();if(!pt)return '';
+  const c=CATS[pt.plan.c].c;
+  if(pt.finished)return `<div class="card" style="--c:${c}"><h3>${pt.plan.name} – klart!</h3><p class="note">Du gjorde ${planDone(pt.plan)} av 28 dagar fullt ut. Starta gärna ett nytt program under Pass.</p></div>`;
+  const left=pt.items.filter(x=>!x.done).length;
+  return `<div class="card" style="--c:${c}"><div class="row"><h3>${pt.plan.name}</h3><span class="chip">Dag ${pt.d+1} av 28</span></div>
+    <div class="pbar"><i style="width:${100*(pt.d+1)/28}%"></i></div>
+    <p class="note">${left?`${left} pass kvar idag`:'Dagens pass är klara'} · ${planDone(pt.plan)} hela dagar klara</p>
+    <div class="todo">${todoHTML(pt.items)}</div></div>`;
+}
+function weekSummary(pl,w){
+  const m={};for(let i=0;i<7;i++)pl.day(w*7+i).forEach(([id,mm])=>{const k=id+'|'+mm;m[k]=(m[k]||0)+1});
+  return Object.entries(m).map(([k,n])=>{const [id,mm]=k.split('|'),p=byId(id);return `${p.name}${p.kind==='imt'?'':' '+mm+' min'} ×${n}`}).join(' · ');
+}
+function openPlan(id){
+  const pl=PLANS.find(x=>x.id===id),c=CATS[pl.c].c,active=PLAN&&PLAN.id===id;
+  const other=PLAN&&!active?PLANS.find(x=>x.id===PLAN.id):null;
+  $('#v-plan').style.setProperty('--c',c);
+  $('#v-plan').innerHTML=`<button class="back" id="pBack">‹ Tillbaka</button><span class="tag" style="--c:${c}">4‑veckorsprogram · ${CATS[pl.c].name}</span><h2>${pl.name}</h2><p>${pl.desc}</p>
+    <div class="weeks">${[0,1,2,3].map(w=>`<div class="wk"><b>Vecka ${w+1}</b><br>${weekSummary(pl,w)}</div>`).join('')}</div>
+    ${active?planCardHTML():''}
+    ${other?`<p class="note">Du har redan ${other.name} igång. Det ersätts om du startar det här.</p>`:''}
+    <div class="startbar"><button class="btn${active?' ghost':''}" id="pGo">${active?'Avsluta programmet':'Starta programmet idag'}</button></div>`;
+  bindTodo($('#v-plan'));
+  $('#pBack').onclick=()=>show('home');
+  $('#pGo').onclick=()=>{
+    const b=$('#pGo');
+    if(active){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Tryck igen för att avsluta';return}PLAN=null}
+    else PLAN={id,start:midnight(Date.now())};
+    store.set('andas.plan',PLAN);
+    if(PLAN)show('today');else openPlan(id);
+  };
+  show('plan');
+}
+function renderHomeExtra(){
+  const k=dayKey(Date.now());let h='';
+  if(!CHECK[k])h+=`<div class="card"><div class="row"><div><h3>Morgonkoll</h3><span class="note">HRV, vilopuls och sömn – 20 sekunder</span></div><button class="btn" data-today>Gör den</button></div></div>`;
+  h+=planCardHTML();
+  h+=`<section class="cat" style="--c:var(--coral)"><h3><i></i>4‑veckorsprogram</h3><div class="list">`+
+    PLANS.map(pl=>`<button class="prog" data-plan="${pl.id}" style="--c:${CATS[pl.c].c}"><div class="dot">4v</div><div><b>${pl.name}</b><span>${pl.short}</span></div><em>${PLAN&&PLAN.id===pl.id?'Igång':'›'}</em></button>`).join('')+`</div></section>`;
+  const x=$('#homeExtra');x.innerHTML=h;
+  bindTodo(x);
+  x.querySelectorAll('[data-plan]').forEach(b=>b.onclick=()=>openPlan(b.dataset.plan));
+  x.querySelectorAll('[data-today]').forEach(b=>b.onclick=()=>show('today'));
+}
+
+/* ---------- andningsmuskelträning ---------- */
+function imtWeek(){const lim=Date.now()-7*864e5;return LOG.filter(l=>l.id==='imt'&&l.t>lim).length}
+function imtStats(){
+  const all=LOG.filter(l=>l.id==='imt');if(!all.length)return '';
+  const w=imtWeek(),weeks=Math.floor((Date.now()-all[0].t)/(7*864e5))+1;
+  return `<div class="card" style="--c:var(--lop)"><h3>Andningsmuskelträning</h3><div class="pbar"><i style="width:${Math.min(100,100*w/14)}%"></i></div>
+    <p class="note">${w} av 14 pass de senaste 7 dagarna · nivå ${dec(S.imtLevel)} · vecka ${weeks} · ${all.length} pass totalt. Effekten brukar synas efter cirka 6 veckor.</p></div>`;
+}
+
 /* ---------- stats ---------- */
 function renderStats(){
   const total=LOG.reduce((a,l)=>a+l.sec,0);
@@ -529,6 +735,7 @@ function renderStats(){
   const cmax=Math.max(1,...byCat.map(c=>c.m));
   const n=streak();
   $('#statsBody').innerHTML=`<div class="kpis"><div class="kpi hl"><b>${n}</b><span>dagar i rad</span></div><div class="kpi"><b>${LOG.length}</b><span>pass</span></div><div class="kpi"><b>${Math.round(total/60)}</b><span>minuter</span></div></div>
+   ${imtStats()}
    <h3 class="sec">Senaste 7 dagarna</h3>
    <div class="week">${days.map(d=>`<div><i class="${d.today?'today':''}" style="height:${Math.round(100*d.m/max)}%"></i><em>${d.m?Math.round(d.m):''}</em><small>${d.lab}</small></div>`).join('')}</div>
    <h3 class="sec">Minuter per mål</h3>
