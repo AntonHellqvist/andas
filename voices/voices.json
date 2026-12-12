@@ -1,0 +1,44 @@
+[
+ {
+  "id": "river",
+  "name": "River",
+  "desc": "Lugn och neutral",
+  "lang": "en",
+  "voice_id": "SAz9YHcvj6GT2YYXdXww"
+ },
+ {
+  "id": "brian",
+  "name": "Brian",
+  "desc": "Djup och tröstande",
+  "lang": "en",
+  "voice_id": "nPczCjzI2devNBz1zQrb"
+ },
+ {
+  "id": "matilda",
+  "name": "Matilda",
+  "desc": "Tydlig och varm",
+  "lang": "en",
+  "voice_id": "XrExE9yKIg1WjnnlVkGX"
+ },
+ {
+  "id": "sarah",
+  "name": "Sarah",
+  "desc": "Mogen och lugnande",
+  "lang": "en",
+  "voice_id": "EXAVITQu4vr4xnSDxMaL"
+ },
+ {
+  "id": "george",
+  "name": "George",
+  "desc": "Varm berättarröst, brittisk",
+  "lang": "en",
+  "voice_id": "JBFqnCBsd6RMkjVDRZzb"
+ },
+ {
+  "id": "lily",
+  "name": "Lily",
+  "desc": "Mjuk, brittisk",
+  "lang": "en",
+  "voice_id": "pFZP5JQG7iQjIQuC4Bku"
+ }
+]

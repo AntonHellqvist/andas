@@ -372,7 +372,7 @@ function sw(on){return `<span class="sw ${on?'on':''}"></span>`}
 function togglesHTML(){
   return `<div class="tog"><label>Bakgrundsljud</label><select data-t="amb">${AMB.map(([v,t])=>`<option value="${v}">${t}</option>`).join('')}</select></div>
   <button class="tog" data-t="sound">Toner ${sw(S.sound)}</button>
-  <div class="tog"><label>Röst</label><select data-t="pack"><option value="system">Telefonens röst</option>${PACKS.map(v=>`<option value="${esc(v.id)}">${esc(v.name)}</option>`).join('')}</select></div>
+  <div class="tog"><label>Röst</label><select data-t="pack"><option value="system">Telefonens röst</option>${PACKS.map(v=>`<option value="${esc(v.id)}">${esc(v.name)}${v.lang==='en'?' (engelska)':''}</option>`).join('')}</select></div>
   <div class="tog"><label>Röstguidning</label><select data-t="voice"><option value="off">Av</option><option value="start">Första minuten</option><option value="full">Hela passet</option></select></div>
   <button class="tog" data-t="vib">Vibration ${sw(S.vib)}</button>`;
 }
