@@ -157,6 +157,7 @@ h3.sec{font-size:20px;margin-top:8px}
 .wk{padding:12px 14px;border-radius:14px;background:var(--card);border:1px solid var(--line);font-size:15px}
 .card .row h3{margin:0}
 [hidden]{display:none!important}
+.sinfo{margin:0;min-height:2.6em;max-width:420px;text-align:center;font-size:18px;line-height:1.3;color:#d5e3e5}
 #sRelease{background:var(--c);color:#0b151c;font-weight:700;min-width:140px}
 @media (prefers-reduced-motion:reduce){.hero .orb,.hero .orb2{animation:none}}
 </style>
@@ -222,6 +223,7 @@ h3.sec{font-size:20px;margin-top:8px}
   <div class="shead"><b id="sName"></b><button class="x" id="sClose" aria-label="Avsluta passet">×</button></div>
   <div class="stage"><div class="ring"></div><div class="ring r2"></div><div class="ball" id="ball"></div>
     <div class="phase"><b id="sPhase">Gör dig redo</b><span id="sSub"></span></div></div>
+  <p class="sinfo" id="sInfo"></p>
   <div class="sfoot">
     <div class="bar"><i id="sBar"></i></div>
     <div class="row"><span id="sEl">0:00</span><span id="sLeft"></span></div>
@@ -240,7 +242,7 @@ const CATS={
   aterh:{name:'Återhämtning',c:'var(--aterh)'},
   somn:{name:'Sömn',c:'var(--somn)'}
 };
-const LABEL={in:'Andas in',in2:'Fyll på',ut:'Andas ut',hin:'Håll',hut:'Håll'};
+const LABEL={info:'Förbered',in:'Andas in',in2:'Fyll på',ut:'Andas ut',hin:'Håll',hut:'Håll'};
 const SAY={in:'Andas in',in2:'Lite till',ut:'Andas ut',hin:'Håll',hut:'Håll'};
 
 const PROGRAMS=[
@@ -263,6 +265,15 @@ const PROGRAMS=[
  {id:'gahall',cat:'lop',name:'Gå och håll andan',short:'Andas ut, håll andan och fortsätt gå',kind:'hold',mins:[],def:10,
   desc:'Gå i lugn takt och andas lugnt genom näsan. När appen säger till andas du ut lugnt, håller för näsan och fortsätter gå. Tryck på cirkeln när luftbristen blir tydlig och andas lugnt genom näsan igen. Andningen ska lugna sig inom några andetag – annars höll du för länge.',
   why:'Att hålla andan efter en utandning ger låg syrehalt och mycket koldioxid. Det tränar förmågan att tåla luftbrist, och träning med andningsuppehåll har i flera studier gett bättre förmåga att upprepa spurter. Mjälten släpper också ut fler röda blodkroppar, men bara under en kort stund. Någon förbättring av uthålligheten eller VO2max har inte visats.'},
+ {id:'lunga',cat:'lop',name:'Full andning',short:'Mage, revben, bröst och stretch · 6 min',kind:'seq',mins:[],def:6,
+  seq:[[[['info',7,'Sitt eller stå rakt. Lägg händerna på magen.']],1],[[['in',4,'In i magen'],['ut',6,'Långsamt ut']],6],
+   [[['info',7,'Lägg händerna på revbenen och andas ut åt sidorna.']],1],[[['in',4,'Vidga revbenen'],['ut',6,'Långsamt ut']],6],
+   [[['info',7,'Nu full andning. Fyll magen, revbenen och bröstet.']],1],[[['in',5,'Fyll hela vägen'],['in2',2,'Lite till'],['hin',3,'Håll'],['ut',8,'Töm helt']],6],
+   [[['info',7,'Armarna över huvudet. Luta dig åt vänster.']],1],[[['in',4,'Andas in i höger sida'],['ut',6,'Ut och luta mer']],3],
+   [[['info',5,'Byt sida och luta dig åt höger.']],1],[[['in',4,'Andas in i vänster sida'],['ut',6,'Ut och luta mer']],3],
+   [[['info',5,'Armarna ner. Andas lugnt.']],1],[[['in',4,'Andas in'],['ut',6,'Andas ut']],3]],
+  desc:'Ett pass i fyra delar: magandning, revbensandning, full andning till toppen av lungorna och sidostretch av bröstkorgen. Gör det sittande eller stående, gärna efter löpningen.',
+  why:'Hur stora lungorna är bestäms mest av längd, ålder och kön, och ändras lite hos vuxna. Det som går att träna är andningsmusklerna och rörligheten i bröstkorgen, så att du lättare använder hela kapaciteten. I små studier gav regelbunden yogaandning något bättre lungfunktion (FVC).'},
  {id:'fore',cat:'lop',name:'Före löpning',short:'3 s in · 2 s ut',mins:[2,3,5],def:3,phases:[['in',3],['ut',2]],
   desc:'Kort uppvärmning för andningen innan du springer. Fyll lungorna helt genom näsan, släpp ut kort och avslappnat.',
   why:'Att väcka andningsmusklerna före start har stöd i studier på uppvärmning av andningsmusklerna, som gav bättre 3200‑meterstider hos löpare.'},
@@ -301,7 +312,7 @@ const byId=id=>PROGRAMS.find(p=>p.id===id);
 
 const PATTERNS=[['3:3','Lätt'],['3:2','Lugnt'],['2:2','Medel'],['2:1','Hårt']];
 
-let S=Object.assign({sound:true,voice:'start',vib:true,vol:0.7,cadence:170,pattern:'3:2',custom:{in:4,hin:0,ut:6,hut:0},mins:{},imtLevel:3,ambient:'av',ambVol:.5,holdRounds:8,holdRest:60},store.get('andas.settings',{}));
+let S=Object.assign({sound:true,voice:'start',vib:true,vol:0.7,cadence:170,pattern:'3:2',custom:{in:4,hin:0,ut:6,hut:0},mins:{},imtLevel:3,ambient:'av',ambVol:.5,voicePack:'system',holdRounds:8,holdRest:60},store.get('andas.settings',{}));
 const saveS=()=>store.set('andas.settings',S);
 let LOG=store.get('andas.log',[]);
 const saveLog=()=>store.set('andas.log',LOG);
@@ -361,12 +372,14 @@ function sw(on){return `<span class="sw ${on?'on':''}"></span>`}
 function togglesHTML(){
   return `<div class="tog"><label>Bakgrundsljud</label><select data-t="amb">${AMB.map(([v,t])=>`<option value="${v}">${t}</option>`).join('')}</select></div>
   <button class="tog" data-t="sound">Toner ${sw(S.sound)}</button>
-  <div class="tog"><label>Röst</label><select data-t="voice"><option value="off">Av</option><option value="start">Första minuten</option><option value="full">Hela passet</option></select></div>
+  <div class="tog"><label>Röst</label><select data-t="pack"><option value="system">Telefonens röst</option>${PACKS.map(v=>`<option value="${esc(v.id)}">${esc(v.name)}</option>`).join('')}</select></div>
+  <div class="tog"><label>Röstguidning</label><select data-t="voice"><option value="off">Av</option><option value="start">Första minuten</option><option value="full">Hela passet</option></select></div>
   <button class="tog" data-t="vib">Vibration ${sw(S.vib)}</button>`;
 }
 function bindToggles(root){
   root.querySelectorAll('button.tog').forEach(b=>b.onclick=()=>{const k=b.dataset.t;S[k]=!S[k];saveS();b.querySelector('.sw').classList.toggle('on',S[k])});
   const sel=root.querySelector('select[data-t=voice]');sel.value=S.voice;sel.onchange=()=>{S.voice=sel.value;saveS()};
+  const pk=root.querySelector('select[data-t=pack]');pk.value=PACKS.some(x=>x.id===S.voicePack)?S.voicePack:'system';pk.onchange=()=>{S.voicePack=pk.value;saveS()};
   const am=root.querySelector('select[data-t=amb]');am.value=S.ambient;am.onchange=()=>{S.ambient=am.value;saveS();previewAmb(am.value)};
 }
 function openSetup(id,fm){
@@ -395,7 +408,7 @@ function openSetup(id,fm){
   $('#v-setup').innerHTML=`<button class="back" id="back">‹ Tillbaka</button>
    <span class="tag" style="--c:${c.c}">${c.name}</span><h2>${p.name}</h2><p>${p.desc}</p>
    <div class="why"><b>Varför</b>${p.why}</div>
-   ${p.kind==='imt'||p.kind==='hold'?'':`<div class="field"><span class="lbl">Längd</span><div class="chips" id="mins">${ml.map(x=>`<button data-v="${x}" class="${x===m?'on':''}">${x} min</button>`).join('')}</div></div>`}
+   ${['imt','hold','seq'].includes(p.kind)?'':`<div class="field"><span class="lbl">Längd</span><div class="chips" id="mins">${ml.map(x=>`<button data-v="${x}" class="${x===m?'on':''}">${x} min</button>`).join('')}</div></div>`}
    ${extra}
    <div class="field"><span class="lbl">Guidning</span><div class="toggles">${togglesHTML()}</div></div>
    <div class="startbar"><button class="btn" id="go">Starta passet</button></div>`;
@@ -423,19 +436,18 @@ function build(p,mins){
   if(p.kind==='run'){const [a,b]=(p.pattern||S.pattern).split(':').map(Number);step=60/S.cadence;ph=[['in',a*step,a],['ut',b*step,b]]}
   else if(p.kind==='custom'){const c=S.custom;ph=[['in',c.in],['hin',c.hin],['ut',c.ut],['hut',c.hut]].filter(x=>x[1]>0)}
   else ph=p.phases;
-  const cyc=ph.reduce((a,x)=>a+x[1],0);
-  const n=p.cycles||Math.max(1,Math.round(mins*60/cyc));
+  const secs=p.seq||[[ph,p.cycles||Math.max(1,Math.round(mins*60/ph.reduce((a,x)=>a+x[1],0)))]];
   const phases=[],events=[];let t=0,lvl=0;
-  for(let i=0;i<n;i++)ph.forEach(([type,dur,steps],j)=>{
-    const next=ph[(j+1)%ph.length][0];let to=lvl;
+  for(const [sp,n] of secs)for(let i=0;i<n;i++)sp.forEach(([type,dur,x],j)=>{
+    const next=sp[(j+1)%sp.length][0];let to=lvl;
     if(type==='in')to=next==='in2'?.78:1;if(type==='in2')to=1;if(type==='ut')to=0;
-    phases.push({type,t0:t,t1:t+dur,from:lvl,to});
-    if(p.kind==='run')for(let k=0;k<steps;k++)events.push({t:t+k*step,k:'click',type,acc:k===0});
-    else if(type!=='hin'&&type!=='hut')events.push({t,k:'tone',type,dur});
+    phases.push({type,t0:t,t1:t+dur,from:lvl,to,lab:typeof x==='string'?x:null});
+    if(p.kind==='run')for(let k=0;k<x;k++)events.push({t:t+k*step,k:'click',type,acc:k===0});
+    else if(!['hin','hut','info'].includes(type))events.push({t,k:'tone',type,dur});
     lvl=to;t+=dur;
   });
   events.push({t:t+.15,k:'end'});
-  return{phases,events,total:t,per:ph.length};
+  return{phases,events,total:t,per:ph?ph.length:1};
 }
 
 /* ---------- audio ---------- */
@@ -508,13 +520,28 @@ function previewAmb(type){
 }
 
 /* ---------- voice ---------- */
+const PHRASES=/*P*/["Gör dig redo", "Andas in", "Lite till", "Andas ut", "Håll", "Bra jobbat", "Andas in. Andas ut.", "Sätt i munstycket. Trettio kraftfulla andetag.", "Fem", "Tio", "Femton", "Tjugo", "Sista fem", "Hög ton, andas in på tre steg. Låg ton, andas ut på tre.", "Hög ton, andas in på tre steg. Låg ton, andas ut på två.", "Hög ton, andas in på två steg. Låg ton, andas ut på två.", "Hög ton, andas in på två steg. Låg ton, andas ut på ett.", "Börja gå i lugn takt och andas lugnt genom näsan.", "Andas lugnt genom näsan", "Andas ut lugnt", "Håll för näsan och gå", "Andas", "Andas lugnt. Bra jobbat.", "Sitt eller stå rakt. Lägg händerna på magen.", "Lägg händerna på revbenen och andas ut åt sidorna.", "Nu full andning. Fyll magen, revbenen och bröstet.", "Armarna över huvudet. Luta dig åt vänster.", "Byt sida och luta dig åt höger.", "Armarna ner. Andas lugnt.", "In i magen", "Långsamt ut", "Vidga revbenen", "Fyll hela vägen", "Töm helt", "Andas in i höger sida", "Ut och luta mer", "Andas in i vänster sida"]/*P*/;
+let PACKS=[],VP={id:'system',buf:{}},VSRC=null,VCTX=null;
+const phash=t=>{let x=0x811c9dc5;for(const b of new TextEncoder().encode(t)){x^=b;x=Math.imul(x,0x01000193)>>>0}return x.toString(16).padStart(8,'0')};
+async function loadPack(c){
+  const id=S.voicePack||'system';
+  if(id==='system'||!PACKS.some(x=>x.id===id)){VP={id:'system',buf:{}};return}
+  if(VP.id===id&&VP.ready)return;
+  const buf={};
+  await Promise.all(PHRASES.map(async t=>{try{const r=await fetch(`voices/${id}/${phash(t)}.mp3`);if(!r.ok)return;buf[t]=await c.decodeAudioData(await r.arrayBuffer())}catch(e){}}));
+  VP={id,buf,ready:true};
+}
+fetch('voices/voices.json').then(r=>r.ok?r.json():[]).then(a=>{PACKS=Array.isArray(a)?a:[];renderAbout()}).catch(()=>{});
 let svVoice=null;
 function pickVoice(){
   try{const vs=speechSynthesis.getVoices();svVoice=vs.find(v=>/^sv/i.test(v.lang)&&/alva|klara|oskar|premium|enhanced/i.test(v.name))||vs.find(v=>/^sv/i.test(v.lang))||null}catch(e){}
-  const info=$('#voiceInfo');if(info)info.textContent=svVoice?`Röst: ${svVoice.name}`:'Ingen svensk röst hittades i den här webbläsaren – installera en svensk röst i telefonens inställningar (Tillgänglighet › Uppläst innehåll).';
+  const info=$('#voiceInfo');if(info)info.textContent=PACKS.some(x=>x.id===S.voicePack)?'Röster skapade med ElevenLabs.':svVoice?`Telefonens röst: ${svVoice.name}`:'Ingen svensk röst hittades i den här webbläsaren – installera en svensk röst i telefonens inställningar (Tillgänglighet › Uppläst innehåll).';
 }
 if('speechSynthesis' in window){pickVoice();speechSynthesis.onvoiceschanged=pickVoice}
 function say(t){
+  const c=ctx||VCTX;
+  if(c&&t&&VP.buf[t]){try{speechSynthesis.cancel();if(VSRC)VSRC.stop()}catch(e){}
+    try{const s=c.createBufferSource(),g=c.createGain();s.buffer=VP.buf[t];g.gain.value=Math.min(1.6,S.vol+.5);s.connect(g).connect(c.destination);s.start();VSRC=s;return}catch(e){}}
   if(!('speechSynthesis' in window))return;
   try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='sv-SE';if(svVoice)u.voice=svVoice;u.rate=.9;u.pitch=.95;u.volume=Math.min(1,S.vol+.2);speechSynthesis.speak(u)}catch(e){}
 }
@@ -537,8 +564,10 @@ async function start(p){
   $('#sName').textContent=p.name;$('#sPause').textContent='Paus';$('#sSound').textContent=S.sound?'Toner på':'Toner av';
   document.body.classList.add('insession');
   try{lock=await navigator.wakeLock.request('screen')}catch(e){lock=null}
+  $('#sInfo').textContent='';
+  if(ctx)await Promise.race([loadPack(ctx),new Promise(r=>setTimeout(r,2500))]);
   if(S.voice!=='off'){
-    if(p.kind==='run'){const [a,b]=(p.pattern||S.pattern).split(':');say(`Hög ton, andas in på ${a} steg. Låg ton, andas ut på ${b}.`)}
+    if(p.kind==='run'){const [a,b]=(p.pattern||S.pattern).split(':');const W={1:'ett',2:'två',3:'tre'};say(`Hög ton, andas in på ${W[a]} steg. Låg ton, andas ut på ${W[b]}.`)}
     else say(p.kind==='imt'?'Sätt i munstycket. Trettio kraftfulla andetag.':'Gör dig redo');
   }
   R.timer=setInterval(schedule,50);schedule();
@@ -585,11 +614,13 @@ function frame(){
 }
 function onPhase(ph,el){
   $('#sPhase').textContent=R.p.kind==='imt'?(ph.type==='in'?'Dra in!':'Släpp ut'):LABEL[ph.type];
+  if(ph.lab)$('#sInfo').textContent=ph.lab;
   const run=R.p.kind==='run';
-  if(R.p.kind==='imt'){const b=Math.floor(R.ph/R.per)+1;if(S.voice!=='off'&&ph.type==='ut'&&b%5===0&&b<R.p.cycles)say(b===25?'Sista fem':String(b))}
+  if(R.p.kind==='imt'){const b=Math.floor(R.ph/R.per)+1;if(S.voice!=='off'&&ph.type==='ut'&&b%5===0&&b<R.p.cycles)say(b===25?'Sista fem':{5:'Fem',10:'Tio',15:'Femton',20:'Tjugo'}[b])}
+  else if(ph.type==='info'){if(S.voice!=='off')say(ph.lab)}
   else if(!run){
     const allow=S.voice==='full'||(S.voice==='start'&&el<60);
-    if(allow&&ph.t1-ph.t0>=1.4)say(SAY[ph.type]);
+    if(allow&&ph.t1-ph.t0>=1.4)say(ph.lab||SAY[ph.type]);
   }
   if(ph.type==='in')vib(run?40:[70]);else if(ph.type==='ut')vib(run?[20,40,20]:[30,60,30]);else if(ph.type==='in2')vib(30);else vib(15);
 }
@@ -599,7 +630,7 @@ function teardown(){
   try{speechSynthesis.cancel()}catch(e){}
   if(lock){lock.release().catch(()=>{});lock=null}
   const c=ctx;ctx=null;if(c&&R.amb)try{R.amb.g.gain.cancelScheduledValues(c.currentTime);R.amb.g.gain.setTargetAtTime(0,c.currentTime,.5)}catch(e){}
-  if(c)setTimeout(()=>c.close().catch(()=>{}),2600);
+  if(c){VCTX=c;setTimeout(()=>{c.close().catch(()=>{});if(VCTX===c)VCTX=null},2600)}
   $('#session').className='';$('#sRelease').hidden=true;document.body.classList.remove('insession');
 }
 function finish(full){
@@ -796,6 +827,8 @@ async function startHold(p){
   $('#sName').textContent=p.name;$('#sPause').textContent='Paus';$('#sSound').textContent=S.sound?'Toner på':'Toner av';
   document.body.classList.add('insession');
   try{lock=await navigator.wakeLock.request('screen')}catch(e){lock=null}
+  $('#sInfo').textContent='';
+  if(ctx)await Promise.race([loadPack(ctx),new Promise(r=>setTimeout(r,2500))]);
   if(S.voice!=='off')say('Börja gå i lugn takt och andas lugnt genom näsan.');
   R.timer=setInterval(holdTick,100);requestAnimationFrame(holdFrame);
 }
@@ -895,16 +928,18 @@ const EVID=[
  ['somn','Sömn','Måttligt stöd, små studier','15–20 minuter långsam andning före sömn: kortare insomningstid, färre uppvaknanden och högre vagal aktivitet under natten.','https://pubmed.ncbi.nlm.nih.gov/32366866/']
 ];
 function renderAbout(){
+  pickVoice();
   const t=$('#setToggles');t.innerHTML=togglesHTML();bindToggles(t);
   $('#vol').value=S.vol;$('#ambVol').value=S.ambVol;$('#ambVolV').textContent=Math.round(S.ambVol*100)+'%';$('#volV').textContent=Math.round(S.vol*100)+'%';
   $('#evidence').innerHTML=EVID.map(([c,h,lvl,txt,url])=>`<details style="--c:${CATS[c].c}"><summary>${h}<em>${lvl}</em></summary><p>${txt} <a href="${url}" target="_blank" rel="noopener">Källa</a></p></details>`).join('');
 }
 $('#ambVol').oninput=e=>{S.ambVol=+e.target.value;$('#ambVolV').textContent=Math.round(S.ambVol*100)+'%';saveS()};
 $('#vol').oninput=e=>{S.vol=+e.target.value;$('#volV').textContent=Math.round(S.vol*100)+'%';saveS()};
-$('#testVoice').onclick=()=>{
+$('#testVoice').onclick=async()=>{
+  let c;try{c=new (window.AudioContext||window.webkitAudioContext)();await loadPack(c);VCTX=c}catch(e){}
   say('Andas in. Andas ut.');
-  try{const c=new (window.AudioContext||window.webkitAudioContext)();const g=c.createGain();g.gain.value=S.vol;g.connect(c.destination);
-    const prev=[ctx,master];ctx=c;master=g;tone(c.currentTime+.05,2,'in',1);tone(c.currentTime+2.1,2,'ut',1);ctx=prev[0];master=prev[1];setTimeout(()=>c.close(),4500)}catch(e){}
+  try{const g=c.createGain();g.gain.value=S.vol;g.connect(c.destination);
+    const prev=[ctx,master];ctx=c;master=g;tone(c.currentTime+.05,2,'in',1);tone(c.currentTime+2.1,2,'ut',1);ctx=prev[0];master=prev[1];setTimeout(()=>{c.close();if(VCTX===c)VCTX=null},4500)}catch(e){}
 };
 $('#clearData').onclick=()=>{
   const b=$('#clearData');
