@@ -328,7 +328,7 @@ const byId=id=>PROGRAMS.find(p=>p.id===id);
 
 const PATTERNS=[['3:3','Lätt'],['3:2','Lugnt'],['2:2','Medel'],['2:1','Hårt']];
 
-let S=Object.assign({sound:true,voice:'start',vib:true,vol:0.7,cadence:170,pattern:'3:2',custom:{in:4,hin:0,ut:6,hut:0},mins:{},imtLevel:3,ambient:'av',ambVol:.5,voicePack:'system',holdRounds:8,holdRest:60,powRounds:3,powBreaths:30,reso:0,toneStyle:'pad'},store.get('andas.settings',{}));
+let S=Object.assign({sound:true,voice:'start',vib:true,vol:0.7,cadence:170,pattern:'3:2',custom:{in:4,hin:0,ut:6,hut:0},mins:{},imtLevel:3,ambient:'av',ambVol:.5,voicePack:'system',holdRounds:8,holdRest:60,powRounds:3,powBreaths:30,reso:0,toneStyle:'pad',bgMode:'somn'},store.get('andas.settings',{}));
 const saveS=()=>store.set('andas.settings',S);
 let LOG=store.get('andas.log',[]);
 const saveLog=()=>store.set('andas.log',LOG);
@@ -390,6 +390,7 @@ function togglesHTML(){
   <div class="tog"><label>Andningsljud</label><select data-t="tone"><option value="av">Av</option>${TONES.map(([v,t])=>`<option value="${v}">${t}</option>`).join('')}</select></div>
   <div class="tog"><label>Röst</label><select data-t="pack"><option value="system">Telefonens röst</option>${PACKS.map(v=>`<option value="${esc(v.id)}">${esc(v.name)}${v.lang==='en'?' (engelska)':''}</option>`).join('')}</select></div>
   <div class="tog"><label>Röstguidning</label><select data-t="voice"><option value="off">Av</option><option value="start">Första minuten</option><option value="full">Hela passet</option></select></div>
+  <div class="tog"><label>Släckt skärm</label><select data-t="bg">${BGMODES.map(([v,t])=>`<option value="${v}">${t}</option>`).join('')}</select></div>
   <button class="tog" data-t="vib">Vibration ${sw(S.vib)}</button>`;
 }
 function bindToggles(root){
@@ -397,6 +398,7 @@ function bindToggles(root){
   const sel=root.querySelector('select[data-t=voice]');sel.value=S.voice;sel.onchange=()=>{S.voice=sel.value;saveS()};
   const pk=root.querySelector('select[data-t=pack]');pk.value=PACKS.some(x=>x.id===S.voicePack)?S.voicePack:'system';pk.onchange=()=>{S.voicePack=pk.value;saveS()};
   const tn=root.querySelector('select[data-t=tone]');tn.value=S.sound?S.toneStyle:'av';tn.onchange=()=>{if(tn.value==='av')S.sound=false;else{S.sound=true;S.toneStyle=tn.value}saveS();previewTone(tn.value)};
+  const bs=root.querySelector('select[data-t=bg]');bs.value=S.bgMode;bs.onchange=()=>{S.bgMode=bs.value;saveS()};
   const am=root.querySelector('select[data-t=amb]');am.value=S.ambient;am.onchange=()=>{S.ambient=am.value;saveS();previewAmb(am.value)};
 }
 function openSetup(id,fm){
@@ -556,7 +558,7 @@ function noise(c,kind){
     const off=d[n-1]-d[0];for(let i=0;i<n;i++)d[i]-=off*i/(n-1)}
   return b;
 }
-function startAmb(c,type){
+function startAmb(c,type,off){
   const src=c.createBufferSource();src.buffer=noise(c,{brus:'brown',regn:'pink',hav:'brown',takt:'brown',vind:'white'}[type]);src.loop=true;
   const f=c.createBiquadFilter(),g=c.createGain(),k={brus:.5,regn:.35,hav:.6,takt:.65,vind:1.1}[type],t=c.currentTime;
   if(type==='brus'){f.type='lowpass';f.frequency.value=900}
@@ -566,6 +568,7 @@ function startAmb(c,type){
   src.connect(f).connect(g).connect(c.destination);
   const a={g,f,type,k,last:0,mul:type==='hav'?.55:1};
   g.gain.setValueAtTime(0,t);
+  if(off){src.start(t);return a}
   g.gain.linearRampToValueAtTime(k*S.ambVol*(type==='takt'?.25:a.mul),t+3);
   if(type==='hav'||type==='vind'){const l=c.createOscillator();l.frequency.value=type==='hav'?.09:.06;
     const lf=c.createGain();lf.gain.value=type==='hav'?450:300;l.connect(lf).connect(f.frequency);
@@ -616,13 +619,13 @@ function say(t){
 const vib=p=>{if(S.vib&&navigator.vibrate)try{navigator.vibrate(p)}catch(e){}};
 
 /* ---------- ljudstart (iPhone) ---------- */
-let SIL=null;
+let SIL=null,SILURL=null;
 function silentWav(){const n=4410,b=new ArrayBuffer(44+n*2),v=new DataView(b),w=(o,t)=>[...t].forEach((c,i)=>v.setUint8(o+i,c.charCodeAt(0)));
   w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,44100,true);v.setUint32(28,88200,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
   return URL.createObjectURL(new Blob([b],{type:'audio/wav'}))}
 function mediaMode(){
   try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
-  try{if(!SIL){SIL=new Audio(silentWav());SIL.loop=true;SIL.setAttribute('playsinline','');SIL.volume=.01}SIL.play().catch(()=>{})}catch(e){}
+  try{if(!SIL){SIL=new Audio(SILURL=silentWav());SIL.loop=true;SIL.setAttribute('playsinline','');SIL.volume=.01}SIL.play().catch(()=>{})}catch(e){}
 }
 function stopMedia(){try{SIL&&SIL.pause()}catch(e){}}
 async function openAudio(){
@@ -639,6 +642,116 @@ function wakeAudio(){if(ctx&&ctx.state!=='running'&&ctx.state!=='closed'&&R&&!R.
 document.addEventListener('pointerdown',wakeAudio,true);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')wakeAudio()});
 
+/* ---------- släckt skärm: passet som ljudfil ---------- */
+const BGMODES=[['somn','Fortsätt i sömnpassen'],['alla','Fortsätt i alla pass'],['av','Pausa']];
+const canBg=p=>!['hold','power'].includes(p.kind)&&(S.bgMode==='alla'||(S.bgMode==='somn'&&!!p.sleep));
+function introText(p){
+  if(p.kind==='run'){const [a,b]=(p.pattern||S.pattern).split(':');const W={1:'ett',2:'två',3:'tre'};return `Hög ton, andas in på ${W[a]} steg. Låg ton, andas ut på ${W[b]}.`}
+  return p.kind==='imt'?'Sätt i munstycket. Trettio kraftfulla andetag.':'Gör dig redo';
+}
+function sayL(t){if(R&&R.bg&&VP.buf[t])return;say(t)}
+function voiceCues(r){
+  const p=r.p,out=[];if(S.voice==='off')return out;
+  out.push([0,introText(p)]);
+  r.phases.forEach((ph,i)=>{let x=null;
+    if(p.kind==='imt'){const b=Math.floor(i/r.per)+1;if(ph.type==='ut'&&b%5===0&&b<p.cycles)x=b===25?'Sista fem':{5:'Fem',10:'Tio',15:'Femton',20:'Tjugo'}[b]}
+    else if(ph.type==='info'||ph.type==='rate')x=ph.type==='rate'?'Hur kändes takten? Tryck ett till fem.':ph.lab;
+    else if(p.kind!=='run'&&(S.voice==='full'||(S.voice==='start'&&ph.t0<60))&&ph.t1-ph.t0>=1.4)x=ph.lab||SAY[ph.type];
+    if(x)out.push([PREROLL+ph.t0,x])});
+  if(!p.sleep)out.push([PREROLL+r.total+.3,'Bra jobbat']);
+  return out.filter(([,x])=>VP.buf[x]);
+}
+function lvlAt(r,el){
+  if(el<0)return 0;
+  let lo=0,hi=r.phases.length-1;while(lo<hi){const m=(lo+hi)>>1;if(el<r.phases[m].t1)hi=m;else lo=m+1}
+  const ph=r.phases[lo],x=Math.max(0,Math.min(1,(el-ph.t0)/(ph.t1-ph.t0)));
+  return ph.from+(ph.to-ph.from)*ease(x);
+}
+function ambCurves(a,r,W0,WL){
+  const HZ=20,n=Math.max(2,Math.ceil(WL*HZ)+1),G=new Float32Array(n),F=new Float32Array(n);
+  for(let i=0;i<n;i++){const T=W0+i/HZ,el=T-PREROLL,fr=Math.max(0,Math.min(1,el/r.total)),fade=Math.min(1,T/3);
+    const v=a.k*S.ambVol*(r.p.sleep?1-.6*fr:1)*fade,w=Math.sin(2*Math.PI*(a.type==='hav'?.09:.06)*T);
+    if(a.type==='takt'){const l=lvlAt(r,el);G[i]=v*(.25+.75*l);F[i]=250+1100*l}
+    else if(a.type==='hav'){G[i]=Math.max(0,v*a.mul+a.k*S.ambVol*.45*fade*w);F[i]=600+450*w}
+    else if(a.type==='vind'){G[i]=v;F[i]=500+300*w}
+    else{G[i]=v*a.mul;F[i]=a.f.frequency.value}}
+  a.g.gain.cancelScheduledValues(0);a.g.gain.setValueCurveAtTime(G,0,(n-1)/HZ);
+  a.f.frequency.setValueCurveAtTime(F,0,(n-1)/HZ);
+}
+function wavHeader(n,sr){
+  const b=new ArrayBuffer(44),v=new DataView(b),w=(o,t)=>[...t].forEach((c,i)=>v.setUint8(o+i,c.charCodeAt(0)));
+  w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
+  v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
+  return b;
+}
+async function clickBufs(sr){
+  const out={},keep=[ctx,master];
+  try{for(const [k,type,acc] of [['in1','in',true],['ut1','ut',true],['n','in',false]]){
+    const c=new OfflineAudioContext(1,Math.ceil(.16*sr),sr);ctx=c;master=c.destination;click(0,type,acc);ctx=keep[0];master=keep[1];
+    out[k]=(await c.startRendering()).getChannelData(0)}}finally{ctx=keep[0];master=keep[1]}
+  return out;
+}
+async function renderBg(r,prog){
+  const len=PREROLL+r.total+3.5,sr=len>1800?16000:22050,N=Math.ceil(len*sr),CS=60*sr,PADS=12*sr,XF=Math.round(.05*sr);
+  const cues=voiceCues(r).sort((a,b)=>a[0]-b[0]);
+  const parts=[wavHeader(N,sr)],keep=[ctx,master];let tail=null;
+  const CB=S.sound&&r.p.kind==='run'?await clickBufs(sr):null;
+  try{
+    for(let S0=0;S0<N;S0+=CS){
+      if(r.done)return null;
+      const S1=Math.min(N,S0+CS),WS0=Math.max(0,S0-PADS),WS1=Math.min(N,S1+XF),W0=WS0/sr,WL=(WS1-WS0)/sr;
+      const c=new OfflineAudioContext(1,WS1-WS0,sr);
+      ctx=c;master=c.createGain();master.gain.value=S.vol;master.connect(c.destination);
+      if(S.sound)for(const e of r.events){const at=PREROLL+e.t-W0;if(at<0||at>=WL)continue;
+        if(e.k==='tone')tone(at,e.dur,e.type,r.p.sleep?Math.max(.25,1-.75*e.t/r.total):1);
+        else if(e.k==='end')chime(at,r.p.sleep)}
+      cues.forEach(([t,x],i)=>{const at=t-W0;if(at<0||at>=WL)return;
+        const s=c.createBufferSource(),g=c.createGain();s.buffer=VP.buf[x];g.gain.value=Math.min(1.6,S.vol+.5);s.connect(g).connect(c.destination);s.start(at);
+        const nx=cues[i+1];if(nx)s.stop(Math.max(at+.01,nx[0]-W0))});
+      if(S.ambient!=='av'){const a=startAmb(c,S.ambient,true);ambCurves(a,r,W0,WL)}
+      ctx=keep[0];master=keep[1];
+      const d=(await c.startRendering()).getChannelData(0),out=new Int16Array(S1-S0);
+      if(CB)for(const e of r.events){if(e.k!=='click')continue;const i0=Math.round((PREROLL+e.t)*sr)-WS0;if(i0<-4000||i0>=d.length)continue;
+        const cb=e.acc?CB[e.type==='in'?'in1':'ut1']:CB.n;for(let j=Math.max(0,-i0);j<cb.length&&i0+j<d.length;j++)d[i0+j]+=cb[j]*S.vol}
+      for(let i=0;i<out.length;i++){let v=d[S0+i-WS0];if(tail&&i<tail.length){const k=i/tail.length;v=tail[i]*(1-k)+v*k}
+        out[i]=Math.max(-32767,Math.min(32767,Math.round(v*32767)))}
+      tail=S1<N?d.slice(S1-WS0,WS1-WS0):null;
+      parts.push(out.buffer);prog(S1/N);
+    }
+  }finally{ctx=keep[0];master=keep[1]}
+  return new Blob(parts,{type:'audio/wav'});
+}
+async function startBg(){
+  const r=R,a=SIL;if(!a){r.bg=null;return false}
+  r.bg=a;r.bgReady=false;r.start=PREROLL;
+  $('#sSound').hidden=true;$('#sPause').textContent='Paus';
+  let blob=null;
+  try{blob=await renderBg(r,f=>{if(R===r)$('#sSub').textContent=Math.round(100*f)+' %'})}catch(e){blob=null}
+  if(r.done)return true;
+  if(!blob){r.bg=null;$('#sSound').hidden=false;return false}
+  r.bgUrl=URL.createObjectURL(blob);
+  a.onended=()=>{if(R===r&&!r.done)finish(true)};
+  a.onpause=()=>{if(R===r&&!r.done&&!a.ended){r.paused=true;$('#sPause').textContent='Fortsätt';$('#sPhase').textContent='Paus';try{navigator.mediaSession.playbackState='paused'}catch(e){}}};
+  a.onplay=()=>{if(R===r&&!r.done){r.paused=false;r.ph=-1;$('#sPause').textContent='Paus';try{navigator.mediaSession.playbackState='playing'}catch(e){}}};
+  a.loop=false;a.src=r.bgUrl;
+  if('mediaSession' in navigator)try{const m=navigator.mediaSession;
+    m.metadata=new MediaMetadata({title:r.p.name,artist:'Andas',album:CATS[r.p.cat].name,artwork:[{src:'icon-512.png',sizes:'512x512',type:'image/png'}]});
+    m.setActionHandler('play',()=>{if(R===r)a.play().catch(()=>{})});m.setActionHandler('pause',()=>{if(R===r)a.pause()});
+    ['seekbackward','seekforward','seekto','previoustrack','nexttrack'].forEach(x=>{try{m.setActionHandler(x,null)}catch(e){}})}catch(e){}
+  r.bgReady=true;
+  $('#sInfo').textContent='Du kan släcka skärmen – passet fortsätter.';
+  try{await a.play()}catch(e){r.paused=true;$('#sPause').textContent='Starta';$('#sPhase').textContent='Tryck Starta'}
+  return true;
+}
+function endBg(r){
+  const a=r.bg;if(!a)return;
+  a.onended=a.onpause=a.onplay=null;try{a.pause()}catch(e){}
+  a.loop=true;if(SILURL)a.src=SILURL;
+  if(r.bgUrl)URL.revokeObjectURL(r.bgUrl);
+  if('mediaSession' in navigator)try{navigator.mediaSession.metadata=null;navigator.mediaSession.playbackState='none'}catch(e){}
+  $('#sSound').hidden=false;
+}
+
 /* ---------- session ---------- */
 let R=null,lock=null;
 const PREROLL=3;
@@ -651,22 +764,28 @@ async function start(p){
   if(ctx){master=ctx.createGain();master.gain.value=S.vol;master.connect(ctx.destination)}
   const now=ctx?ctx.currentTime:performance.now()/1000;
   R={p,...tl,ratings:[],start:now+PREROLL,ev:0,ph:-1,paused:false,pauseAt:0,done:false,deep:false};
-  if(ctx&&S.ambient!=='av')try{R.amb=startAmb(ctx,S.ambient)}catch(e){}
+  const bg=ctx&&canBg(p)&&typeof OfflineAudioContext!=='undefined';
+  if(ctx&&!bg&&S.ambient!=='av')try{R.amb=startAmb(ctx,S.ambient)}catch(e){}
   const c=CATS[p.cat].c;
   const s=$('#session');s.style.setProperty('--c',c);s.className='on'+(p.sleep?' sleep':'');
   $('#sName').textContent=p.name;$('#sPause').textContent='Paus';$('#sSound').textContent=S.sound?'Toner på':'Toner av';
   document.body.classList.add('insession');
-  try{lock=await navigator.wakeLock.request('screen')}catch(e){lock=null}
+  if(!bg)try{lock=await navigator.wakeLock.request('screen')}catch(e){lock=null}
   $('#sInfo').textContent='';
   if(ctx)await Promise.race([loadPack(ctx),new Promise(r=>setTimeout(r,2500))]);
-  if(S.voice!=='off'){
-    if(p.kind==='run'){const [a,b]=(p.pattern||S.pattern).split(':');const W={1:'ett',2:'två',3:'tre'};say(`Hög ton, andas in på ${W[a]} steg. Låg ton, andas ut på ${W[b]}.`)}
-    else say(p.kind==='imt'?'Sätt i munstycket. Trettio kraftfulla andetag.':'Gör dig redo');
+  if(bg){
+    const r=R,c0=ctx;ctx=null;master=null;r.bg=SIL;r.bgReady=false;
+    try{c0.close().catch(()=>{})}catch(e){}
+    requestAnimationFrame(frame);
+    if(await startBg()){if(S.voice!=='off'&&R===r&&!r.done&&r.bgReady)sayL(introText(p));return}
+    if(r.done)return;
+    ctx=await openAudio();if(ctx){master=ctx.createGain();master.gain.value=S.vol;master.connect(ctx.destination);r.start=ctx.currentTime+PREROLL;if(S.ambient!=='av')try{r.amb=startAmb(ctx,S.ambient)}catch(e){}}
   }
+  if(S.voice!=='off')say(introText(p));
   R.timer=setInterval(schedule,50);schedule();
-  requestAnimationFrame(frame);
+  if(!bg)requestAnimationFrame(frame);
 }
-const clock=()=>ctx?ctx.currentTime:performance.now()/1000;
+const clock=()=>R&&R.bg?(R.bgReady?R.bg.currentTime:0):ctx?ctx.currentTime:performance.now()/1000;
 function schedule(){
   if(!R||R.paused||R.done)return;
   const now=clock();
@@ -684,8 +803,10 @@ const ease=x=>.5-.5*Math.cos(Math.PI*x);
 function frame(){
   if(!R||R.done)return;
   if(R.paused){requestAnimationFrame(frame);return}
-  const el=clock()-R.start;
   const ball=$('#ball');
+  if(R.bg&&!R.bgReady){ball.style.transform='scale(.5)';$('#sPhase').textContent='Förbereder';requestAnimationFrame(frame);return}
+  let el=clock()-R.start;
+  if(R.bg&&el>=R.total){el=R.total-.01;$('#sPhase').textContent='Klart';$('#sBar').style.width='100%';requestAnimationFrame(frame);return}
   if(el<0){
     ball.style.transform='scale(.5)';$('#sPhase').textContent='Gör dig redo';$('#sSub').textContent=Math.ceil(-el);
     $('#sEl').textContent='0:00';$('#sLeft').textContent='−'+fmt(R.total);
@@ -711,17 +832,17 @@ function onPhase(ph,el){
   $('#sRate').hidden=ph.type!=='rate';
   if(ph.type==='rate'){R.curBlk=ph.blk;$('#sRate').querySelectorAll('button').forEach(x=>x.classList.toggle('on',R.ratings&&+x.dataset.v===R.ratings[ph.blk]))}
   const run=R.p.kind==='run';
-  if(R.p.kind==='imt'){const b=Math.floor(R.ph/R.per)+1;if(S.voice!=='off'&&ph.type==='ut'&&b%5===0&&b<R.p.cycles)say(b===25?'Sista fem':{5:'Fem',10:'Tio',15:'Femton',20:'Tjugo'}[b])}
-  else if(ph.type==='info'||ph.type==='rate'){if(S.voice!=='off')say(ph.type==='rate'?'Hur kändes takten? Tryck ett till fem.':ph.lab)}
+  if(R.p.kind==='imt'){const b=Math.floor(R.ph/R.per)+1;if(S.voice!=='off'&&ph.type==='ut'&&b%5===0&&b<R.p.cycles)sayL(b===25?'Sista fem':{5:'Fem',10:'Tio',15:'Femton',20:'Tjugo'}[b])}
+  else if(ph.type==='info'||ph.type==='rate'){if(S.voice!=='off')sayL(ph.type==='rate'?'Hur kändes takten? Tryck ett till fem.':ph.lab)}
   else if(!run){
     const allow=S.voice==='full'||(S.voice==='start'&&el<60);
-    if(allow&&ph.t1-ph.t0>=1.4)say(ph.lab||SAY[ph.type]);
+    if(allow&&ph.t1-ph.t0>=1.4)sayL(ph.lab||SAY[ph.type]);
   }
   if(ph.type==='in')vib(run?40:[70]);else if(ph.type==='ut')vib(run?[20,40,20]:[30,60,30]);else if(ph.type==='in2')vib(30);else vib(15);
 }
 function teardown(){
   if(!R)return;
-  R.done=true;clearInterval(R.timer);
+  R.done=true;clearInterval(R.timer);endBg(R);
   try{speechSynthesis.cancel()}catch(e){}
   if(lock){lock.release().catch(()=>{});lock=null}
   const c=ctx;ctx=null;if(c&&R.amb)try{R.amb.g.gain.cancelScheduledValues(c.currentTime);R.amb.g.gain.setTargetAtTime(0,c.currentTime,.5)}catch(e){}
@@ -731,12 +852,12 @@ function teardown(){
 }
 function finish(full){
   const el=Math.min(R.total,Math.max(0,clock()-R.start));
-  const p=R.p,mins=Math.round(el/60*10)/10;
+  const p=R.p,mins=Math.round(el/60*10)/10,wasBg=!!(R.bg&&R.bgReady);
   if(full&&ctx&&!S.sound){}
   teardown();
   if(el>=30){LOG.push(Object.assign({t:Date.now(),id:p.id,cat:p.cat,sec:Math.round(el)},p.kind==='imt'?{lvl:S.imtLevel}:{},p.kind==='reso'?{ratings:R.ratings.slice()}:{}));saveLog()}
   if(p.kind==='reso'){resoDone(p,R.ratings.slice(),full);return}
-  if(full&&S.voice!=='off'&&!p.sleep)setTimeout(()=>say('Bra jobbat'),300);
+  if(full&&S.voice!=='off'&&!p.sleep&&!(wasBg&&VP.buf['Bra jobbat']))setTimeout(()=>say('Bra jobbat'),300);
   vib([80,80,80]);
   const n=streak();
   $('#v-done').innerHTML=`<div class="done"><div class="big" style="color:${CATS[p.cat].c}">${fmt(el)}</div>
@@ -755,6 +876,7 @@ function finish(full){
 $('#sClose').onclick=()=>{if(R&&!R.done)(R.hold?holdFinish:finish)(false)};
 $('#sPause').onclick=async()=>{
   if(!R||R.done)return;
+  if(R.bg){if(!R.bgReady)return;if(R.bg.paused){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}R.bg.play().catch(()=>{})}else R.bg.pause();return}
   if(!R.paused){R.paused=true;R.pauseAt=clock();if(ctx)await ctx.suspend();try{speechSynthesis.cancel()}catch(e){}$('#sPause').textContent='Fortsätt';$('#sPhase').textContent='Paus'}
   else{if(ctx){mediaMode();await ctx.resume()}else R.start+=clock()-R.pauseAt;R.paused=false;R.ph=-1;$('#sPause').textContent='Paus'}
 };
