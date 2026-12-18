@@ -514,6 +514,7 @@ function tone(at,dur,type,scale,style){
 }
 function previewTone(st){
   if(st==='av')return;
+  mediaMode();
   try{const c=new (window.AudioContext||window.webkitAudioContext)(),g=c.createGain();g.gain.value=S.vol;g.connect(c.destination);
     const prev=[ctx,master];ctx=c;master=g;const t=c.currentTime+.05;tone(t,3,'in',1,st);tone(t+3,4,'ut',1,st);ctx=prev[0];master=prev[1];setTimeout(()=>c.close(),8000)}catch(e){}
 }
@@ -581,6 +582,7 @@ function ambTick(a,lvl,frac,sleep){
 }
 function previewAmb(type){
   if(type==='av')return;
+  mediaMode();
   try{const c=new (window.AudioContext||window.webkitAudioContext)();const a=startAmb(c,type==='takt'?'hav':type);
     setTimeout(()=>a.g.gain.setTargetAtTime(0,c.currentTime,.4),3500);setTimeout(()=>c.close(),5500)}catch(e){}
 }
@@ -613,6 +615,30 @@ function say(t){
 }
 const vib=p=>{if(S.vib&&navigator.vibrate)try{navigator.vibrate(p)}catch(e){}};
 
+/* ---------- ljudstart (iPhone) ---------- */
+let SIL=null;
+function silentWav(){const n=4410,b=new ArrayBuffer(44+n*2),v=new DataView(b),w=(o,t)=>[...t].forEach((c,i)=>v.setUint8(o+i,c.charCodeAt(0)));
+  w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,44100,true);v.setUint32(28,88200,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
+  return URL.createObjectURL(new Blob([b],{type:'audio/wav'}))}
+function mediaMode(){
+  try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+  try{if(!SIL){SIL=new Audio(silentWav());SIL.loop=true;SIL.setAttribute('playsinline','');SIL.volume=.01}SIL.play().catch(()=>{})}catch(e){}
+}
+function stopMedia(){try{SIL&&SIL.pause()}catch(e){}}
+async function openAudio(){
+  mediaMode();
+  let c=null;
+  try{c=new (window.AudioContext||window.webkitAudioContext)();
+    const b=c.createBuffer(1,1,22050),s=c.createBufferSource();s.buffer=b;s.connect(c.destination);s.start(0);
+    await Promise.race([c.resume(),new Promise(r=>setTimeout(r,1200))]);
+    c.onstatechange=()=>{if(c===ctx&&c.state!=='running'&&c.state!=='closed'&&R&&!R.paused&&!R.done)c.resume().catch(()=>{})};
+  }catch(e){c=null}
+  return c;
+}
+function wakeAudio(){if(ctx&&ctx.state!=='running'&&ctx.state!=='closed'&&R&&!R.paused&&!R.done){mediaMode();ctx.resume().catch(()=>{})}}
+document.addEventListener('pointerdown',wakeAudio,true);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')wakeAudio()});
+
 /* ---------- session ---------- */
 let R=null,lock=null;
 const PREROLL=3;
@@ -621,7 +647,7 @@ async function start(p){
   if(p.kind==='power')return startPower(p);
   const mins=curMins||S.mins[p.id]||p.def;
   const tl=build(p,mins);
-  try{ctx=new (window.AudioContext||window.webkitAudioContext)();await ctx.resume()}catch(e){ctx=null}
+  ctx=await openAudio();
   if(ctx){master=ctx.createGain();master.gain.value=S.vol;master.connect(ctx.destination)}
   const now=ctx?ctx.currentTime:performance.now()/1000;
   R={p,...tl,ratings:[],start:now+PREROLL,ev:0,ph:-1,paused:false,pauseAt:0,done:false,deep:false};
@@ -699,6 +725,7 @@ function teardown(){
   try{speechSynthesis.cancel()}catch(e){}
   if(lock){lock.release().catch(()=>{});lock=null}
   const c=ctx;ctx=null;if(c&&R.amb)try{R.amb.g.gain.cancelScheduledValues(c.currentTime);R.amb.g.gain.setTargetAtTime(0,c.currentTime,.5)}catch(e){}
+  stopMedia();
   if(c){VCTX=c;setTimeout(()=>{c.close().catch(()=>{});if(VCTX===c)VCTX=null},2600)}
   $('#session').className='';$('#sRelease').hidden=true;$('#sRate').hidden=true;document.body.classList.remove('insession');
 }
@@ -729,7 +756,7 @@ $('#sClose').onclick=()=>{if(R&&!R.done)(R.hold?holdFinish:finish)(false)};
 $('#sPause').onclick=async()=>{
   if(!R||R.done)return;
   if(!R.paused){R.paused=true;R.pauseAt=clock();if(ctx)await ctx.suspend();try{speechSynthesis.cancel()}catch(e){}$('#sPause').textContent='Fortsätt';$('#sPhase').textContent='Paus'}
-  else{if(ctx)await ctx.resume();else R.start+=clock()-R.pauseAt;R.paused=false;R.ph=-1;$('#sPause').textContent='Paus'}
+  else{if(ctx){mediaMode();await ctx.resume()}else R.start+=clock()-R.pauseAt;R.paused=false;R.ph=-1;$('#sPause').textContent='Paus'}
 };
 $('#sSound').onclick=()=>{S.sound=!S.sound;saveS();$('#sSound').textContent=S.sound?'Toner på':'Toner av';if(master)master.gain.value=S.sound?S.vol:0};
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&R&&!R.done&&!lock)navigator.wakeLock?.request('screen').then(l=>lock=l).catch(()=>{})});
@@ -889,7 +916,7 @@ function imtStats(){
 /* ---------- gå och håll andan ---------- */
 const HOLDCAP=90;
 async function startHold(p){
-  try{ctx=new (window.AudioContext||window.webkitAudioContext)();await ctx.resume()}catch(e){ctx=null}
+  ctx=await openAudio();
   if(ctx){master=ctx.createGain();master.gain.value=S.vol;master.connect(ctx.destination)}
   R={p,hold:true,rounds:S.holdRounds,rest:S.holdRest,round:0,state:'prep',t0:clock(),start:clock(),holds:[],paused:false,done:false};
   if(ctx&&S.ambient!=='av')try{R.amb=startAmb(ctx,S.ambient)}catch(e){}
@@ -969,7 +996,7 @@ function holdStats(){
 /* ---------- kraftandning ---------- */
 const PCYC=3,PIN=1.6,PREC=17.5,PCAP=180;
 async function startPower(p){
-  try{ctx=new (window.AudioContext||window.webkitAudioContext)();await ctx.resume()}catch(e){ctx=null}
+  ctx=await openAudio();
   if(ctx){master=ctx.createGain();master.gain.value=S.vol;master.connect(ctx.destination)}
   R={p,hold:true,power:true,rounds:S.powRounds,n:S.powBreaths,round:0,state:'prep',t0:clock(),start:clock(),holds:[],paused:false,done:false,said:0};
   if(ctx&&S.ambient!=='av')try{R.amb=startAmb(ctx,S.ambient)}catch(e){}
@@ -1104,6 +1131,7 @@ function renderAbout(){
 $('#ambVol').oninput=e=>{S.ambVol=+e.target.value;$('#ambVolV').textContent=Math.round(S.ambVol*100)+'%';saveS()};
 $('#vol').oninput=e=>{S.vol=+e.target.value;$('#volV').textContent=Math.round(S.vol*100)+'%';saveS()};
 $('#testVoice').onclick=async()=>{
+  mediaMode();
   let c;try{c=new (window.AudioContext||window.webkitAudioContext)();await loadPack(c);VCTX=c}catch(e){}
   say('Andas in. Andas ut.');
   try{const g=c.createGain();g.gain.value=S.vol;g.connect(c.destination);
